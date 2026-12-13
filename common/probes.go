@@ -17,6 +17,32 @@ import (
 // address ranges built from the routes. The result depends only on the
 // arguments, see the seeds in prefixes.go.
 
+// ProbeKind is a kind of probe addresses for the lookup benchmarks.
+type ProbeKind struct {
+	Name string
+	Fn   func(n int, routes []netip.Prefix) []netip.Addr
+}
+
+// ProbeKinds are the four kinds of probes every lookup benchmark runs.
+var ProbeKinds = []ProbeKind{
+	{"RandomMatchIP4", MatchManyIP4},
+	{"RandomMatchIP6", MatchManyIP6},
+	{"RandomMissIP4", MissManyIP4},
+	{"RandomMissIP6", MissManyIP6},
+}
+
+// LongestMatch returns the index of the longest route containing ip, a
+// linear scan: the reference for the correctness tests.
+func LongestMatch(routes []netip.Prefix, ip netip.Addr) (idx int, ok bool) {
+	idx, best := -1, -1
+	for i, pfx := range routes {
+		if pfx.Bits() > best && pfx.Contains(ip) {
+			idx, best = i, pfx.Bits()
+		}
+	}
+	return idx, idx >= 0
+}
+
 // MatchManyIP4 returns n random IPv4 addresses covered by the routes.
 func MatchManyIP4(n int, routes []netip.Prefix) []netip.Addr {
 	return matchMany(n, routes, false)

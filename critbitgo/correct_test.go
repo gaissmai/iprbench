@@ -6,62 +6,26 @@ import (
 	"local/iprbench/common"
 )
 
-func TestMatchIP(t *testing.T) {
+func TestCorrect(t *testing.T) {
 	t.Parallel()
 	pfxs := common.RandomRealWorldPrefixes(10_000)
+	rt := newTable(pfxs)
 
-	rt := NewTable()
-	for _, route := range pfxs {
-		rt.Insert(common.PfxToIPNet(route), nil)
+	for _, pk := range common.ProbeKinds {
+		t.Run(pk.Name, func(t *testing.T) {
+			t.Parallel()
+			for _, addr := range pk.Fn(1_000, pfxs) {
+				wantIdx, wantOK := common.LongestMatch(pfxs, addr)
+				ip := common.AddrToIP(addr)
+
+				if ok := rt.Contains(ip); ok != wantOK {
+					t.Fatalf("Contains(%s) = %v, want %v", ip, ok, wantOK)
+				}
+				val, ok := rt.Lookup(ip)
+				if ok != wantOK || (ok && val != uint32(wantIdx)) {
+					t.Fatalf("Lookup(%s) = (%v, %v), want (%d, %v)", ip, val, ok, wantIdx, wantOK)
+				}
+			}
+		})
 	}
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, netIP := range common.MatchManyIP4(1_000, pfxs) {
-			ip := common.AddrToIP(netIP)
-			if ok := rt.Contains(ip); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, netIP := range common.MatchManyIP6(1_000, pfxs) {
-			ip := common.AddrToIP(netIP)
-			if ok := rt.Contains(ip); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-}
-
-func TestMissIP(t *testing.T) {
-	t.Parallel()
-	pfxs := common.RandomRealWorldPrefixes(10_000)
-
-	rt := NewTable()
-	for _, route := range pfxs {
-		rt.Insert(common.PfxToIPNet(route), nil)
-	}
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, netIP := range common.MissManyIP4(1_000, pfxs) {
-			ip := common.AddrToIP(netIP)
-			if ok := rt.Contains(ip); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, netIP := range common.MissManyIP6(1_000, pfxs) {
-			ip := common.AddrToIP(netIP)
-			if ok := rt.Contains(ip); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
 }

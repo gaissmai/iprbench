@@ -6,58 +6,21 @@ import (
 	"local/iprbench/common"
 )
 
-func TestMatchIP(t *testing.T) {
+func TestCorrect(t *testing.T) {
 	t.Parallel()
 	pfxs := common.RandomRealWorldPrefixes(10_000)
+	rt := newTable(pfxs)
 
-	rt := NewTable[any]()
-	for _, route := range pfxs {
-		rt.Insert(route, nil)
+	for _, pk := range common.ProbeKinds {
+		t.Run(pk.Name, func(t *testing.T) {
+			t.Parallel()
+			for _, ip := range pk.Fn(1_000, pfxs) {
+				wantIdx, wantOK := common.LongestMatch(pfxs, ip)
+				val, ok := rt.Lookup(ip)
+				if ok != wantOK || (ok && int(val) != wantIdx) {
+					t.Fatalf("Lookup(%s) = (%d, %v), want (%d, %v)", ip, val, ok, wantIdx, wantOK)
+				}
+			}
+		})
 	}
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MatchManyIP4(1_000, pfxs) {
-			if _, ok := rt.Lookup(ip); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MatchManyIP6(1_000, pfxs) {
-			if _, ok := rt.Lookup(ip); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-}
-
-func TestMissIP(t *testing.T) {
-	t.Parallel()
-	pfxs := common.RandomRealWorldPrefixes(10_000)
-
-	rt := NewTable[any]()
-	for _, route := range pfxs {
-		rt.Insert(route, nil)
-	}
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MissManyIP4(1_000, pfxs) {
-			if _, ok := rt.Lookup(ip); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MissManyIP6(1_000, pfxs) {
-			if _, ok := rt.Lookup(ip); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
 }

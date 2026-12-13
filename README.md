@@ -25,6 +25,19 @@ from the address space (IPv6: 2000::/3) and checked against the coverage of the 
 test sets are generated with fixed seeds, so every run, and every implementation, gets the
 same prefixes and probes.
 
+Two lookups are measured, each only where an implementation has it:
+
+- **Contains** reports whether any route matches an address: `Contains` of bart.Table,
+  bart.Lite and bart.Fast, `ContainedIP` of critbitgo, `Encompasses` of netipds.
+- **Lookup** returns the value of the longest matching route: `Lookup` of bart.Table and
+  bart.Fast, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
+  kentik/patricia.
+
+All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
+values as `interface{}`. netipds is measured as the immutable `PrefixMap`, its builder is
+dropped before the memory is measured. critbitgo takes `net.IP` and `net.IPNet`, netipds
+looks up `/32` and `/128` prefixes: the probes are converted before the measurement.
+
 In comparison, the prefix lengths for the _real-world_ random test sets are equally distributed
 between /8-28 for IPv4 and /16-56 bits for IPv6 (limited to the 2000::/3 global unicast address space).
 

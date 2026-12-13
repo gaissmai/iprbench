@@ -10,10 +10,9 @@ import (
 
 func BenchmarkInsertRandomPfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		name := common.IntMap[k]
 		randomPfxs := common.RandomRealWorldPrefixes(k)
 
-		b.Run(name, func(b *testing.B) {
+		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
 				rt := new(bart.Lite)
 				for _, route := range randomPfxs {
@@ -28,17 +27,12 @@ func BenchmarkInsertRandomPfxs(b *testing.B) {
 
 func BenchmarkDeleteRandomPfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-
 		randomPfxs := common.RandomRealWorldPrefixes(k)
-		name := common.IntMap[k]
 
-		b.Run(name, func(b *testing.B) {
+		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
 				b.StopTimer()
-				rt := new(bart.Lite)
-				for _, route := range randomPfxs {
-					rt.Insert(route)
-				}
+				rt := newTable(randomPfxs)
 				b.StartTimer()
 
 				for _, route := range randomPfxs {

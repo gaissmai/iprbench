@@ -9,67 +9,69 @@ import (
 	"github.com/aromatt/netipds"
 )
 
-func BenchmarkLpmTier1Pfxs(b *testing.B) {
-	benchmarks := []struct {
-		name string
-		fn   func(int, []netip.Prefix) []netip.Addr
-	}{
-		{"RandomMatchIP4", common.MatchManyIP4},
-		{"RandomMatchIP6", common.MatchManyIP6},
-		{"RandomMissIP4", common.MissManyIP4},
-		{"RandomMissIP6", common.MissManyIP6},
-	}
+// netipds looks up prefixes, the probes are converted to /32 and /128
+// before the measurement. Contains is PrefixMap.Encompasses, Lookup is
+// PrefixMap.ParentOf, both on the immutable PrefixMap.
 
-	psb := new(netipds.PrefixSetBuilder)
-	for _, route := range tier1Routes {
-		psb.Add(route)
+func newTable(routes []netip.Prefix) *netipds.PrefixMap[uint32] {
+	var pmb netipds.PrefixMapBuilder[uint32]
+	for i, route := range routes {
+		if err := pmb.Set(route, uint32(i)); err != nil {
+			panic(err)
+		}
 	}
-	ps := psb.PrefixSet()
+	return pmb.PrefixMap()
+}
 
-	for _, bm := range benchmarks {
-		b.Run(bm.name, func(b *testing.B) {
-			manyIPs := bm.fn(common.N, tier1Routes)
-			manyPfxs := common.AddrsToPfxs(manyIPs)
+func runContains(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Prefix) {
+	for _, pk := range common.ProbeKinds {
+		b.Run(pk.Name, func(b *testing.B) {
+			pfxs := common.AddrsToPfxs(pk.Fn(common.N, routes))
 
 			ok := false
 			for i := 0; b.Loop(); i++ {
-				ok = ps.Encompasses(manyPfxs[i&common.Mask])
+				ok = rt.Encompasses(pfxs[i&common.Mask])
 			}
 			common.Sink = ok
 		})
 	}
 }
 
-func BenchmarkLpmRandomPfxs(b *testing.B) {
-	benchmarks := []struct {
-		name string
-		fn   func(int, []netip.Prefix) []netip.Addr
-	}{
-		{"RandomMatchIP4", common.MatchManyIP4},
-		{"RandomMatchIP6", common.MatchManyIP6},
-		{"RandomMissIP4", common.MissManyIP4},
-		{"RandomMissIP6", common.MissManyIP6},
-	}
+func runLookup(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Prefix) {
+	for _, pk := range common.ProbeKinds {
+		b.Run(pk.Name, func(b *testing.B) {
+			pfxs := common.AddrsToPfxs(pk.Fn(common.N, routes))
 
-	for _, k := range []int{1_000, 10_000, 100_000} {
-		for _, bm := range benchmarks {
-
-			psb := new(netipds.PrefixSetBuilder)
-			for _, route := range randomRoutes[:k] {
-				psb.Add(route)
+			var val uint32
+			ok := false
+			for i := 0; b.Loop(); i++ {
+				_, val, ok = rt.ParentOf(pfxs[i&common.Mask])
 			}
-			ps := psb.PrefixSet()
+			common.Sink = [2]any{val, ok}
+		})
+	}
+}
 
-			b.Run(common.IntMap[k]+"/"+bm.name, func(b *testing.B) {
-				manyIPs := bm.fn(common.N, randomRoutes[:k])
-				manyPfxs := common.AddrsToPfxs(manyIPs)
+func BenchmarkContainsTier1Pfxs(b *testing.B) {
+	runContains(b, newTable(tier1Routes), tier1Routes)
+}
 
-				ok := false
-				for i := 0; b.Loop(); i++ {
-					ok = ps.Encompasses(manyPfxs[i&common.Mask])
-				}
-				common.Sink = ok
-			})
-		}
+func BenchmarkLookupTier1Pfxs(b *testing.B) {
+	runLookup(b, newTable(tier1Routes), tier1Routes)
+}
+
+func BenchmarkContainsRandomPfxs(b *testing.B) {
+	for _, k := range []int{1_000, 10_000, 100_000} {
+		b.Run(common.IntMap[k], func(b *testing.B) {
+			runContains(b, newTable(randomRoutes[:k]), randomRoutes[:k])
+		})
+	}
+}
+
+func BenchmarkLookupRandomPfxs(b *testing.B) {
+	for _, k := range []int{1_000, 10_000, 100_000} {
+		b.Run(common.IntMap[k], func(b *testing.B) {
+			runLookup(b, newTable(randomRoutes[:k]), randomRoutes[:k])
+		})
 	}
 }
