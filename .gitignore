@@ -5,3 +5,6 @@
 
 # benchmark results, they depend on the machine
 *.bm
+
+# unfinished benchmark results, see Makefile
+*.tmp
