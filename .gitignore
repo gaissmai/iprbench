@@ -1,0 +1,4 @@
+# test binaries and profiles, e.g. from go test -c or -cpuprofile
+*.test
+*.pprof
+*.prof
