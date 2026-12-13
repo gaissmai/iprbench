@@ -26,6 +26,12 @@ var (
 // updates, and no values, so there is no Lookup benchmark. The size is
 // measured without the Lite it is made from.
 func newTable(routes []netip.Prefix) *bart.LiteFrozen {
+	return fill(routes)
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []netip.Prefix) *bart.LiteFrozen {
 	rt := new(bart.Lite)
 	for _, route := range routes {
 		rt.Insert(route)

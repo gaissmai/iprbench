@@ -9,7 +9,8 @@ package main_test
 
 {{define "setup_test.go"}}{{template "header"}}
 import (
-	"net/netip"
+{{if .RouteImport}}	"{{.RouteImport}}"
+{{end}}	"net/netip"
 	"sync"
 
 	"local/iprbench/common"
@@ -29,8 +30,14 @@ var (
 )
 
 {{comment .Note}}func newTable(routes []netip.Prefix) {{.Type}} {
+	return fill({{conv .RouteConv "routes"}})
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []{{.RouteType}}) {{.Type}} {
 	rt := {{.Empty}}
-	for {{if .UsesIndex}}i{{else}}_{{end}}, route := range {{conv .RouteConv "routes"}} {
+	for {{if .UsesIndex}}i{{else}}_{{end}}, route := range routes {
 		{{.Insert}}
 	}
 	return {{.Finish}}
@@ -189,6 +196,26 @@ func BenchmarkRandomPfx6Size(b *testing.B) { runSize(b, randomRoutes6()) }
 func BenchmarkRandomPfxSize(b *testing.B)  { runSize(b, randomRoutes()) }
 {{end}}
 
+{{define "build_test.go"}}{{template "header"}}
+import (
+	"testing"
+
+	"local/iprbench/common"
+)
+
+// BenchmarkBuildTier1Pfxs builds the table under test from the full table,
+// from empty to ready for lookups: an immutable table is made from its
+// mutable form in the time. The routes are converted before.
+func BenchmarkBuildTier1Pfxs(b *testing.B) {
+	routes := {{conv .RouteConv "tier1Routes()"}}
+	for b.Loop() {
+		common.Sink = fill(routes)
+	}
+	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+	b.ReportMetric(0, "ns/op")
+}
+{{end}}
+
 {{define "update_test.go"}}{{template "header"}}
 import (
 	"testing"
@@ -236,6 +263,26 @@ func BenchmarkDeleteRandomPfxs(b *testing.B) {
 			b.ReportMetric(0, "ns/op")
 		})
 	}
+}
+
+// BenchmarkDeleteTier1Pfxs deletes all routes of the full table, in the
+// order they were inserted.
+func BenchmarkDeleteTier1Pfxs(b *testing.B) {
+	routes := {{conv .RouteConv "tier1Routes()"}}
+	for b.Loop() {
+		b.StopTimer()
+		rt := {{.Empty}}
+		for {{if .UsesIndex}}i{{else}}_{{end}}, route := range routes {
+			{{.Insert}}
+		}
+		b.StartTimer()
+
+		for _, route := range routes {
+			{{.Delete}}
+		}
+	}
+	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+	b.ReportMetric(0, "ns/op")
 }
 {{end}}
 `

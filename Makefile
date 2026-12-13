@@ -3,9 +3,9 @@
 LIBS    := bart lite frozen litefrozen netipds critbitgo kentik-patricia
 MUTABLE := bart lite netipds critbitgo kentik-patricia
 
-.PHONY: all dep gen size lpm update
+.PHONY: all dep gen size lpm build update
 
-all: size lpm update
+all: size lpm build update
 
 dep:
 	go mod tidy
@@ -23,17 +23,24 @@ size: $(LIBS:%=%/size.bm)
 lpm: $(LIBS:%=%/lpm.bm)
 	@go tool benchstat -ignore=pkg $^
 
+build: $(LIBS:%=%/build.bm)
+	@go tool benchstat -ignore=pkg $^
+
 update: $(MUTABLE:%=%/update.bm)
 	@go tool benchstat -ignore=pkg $^
 
 # lookups: Contains and Lookup, on the full table in the modes warm, cold
 # and chase, see common.Mode
 %/lpm.bm:
-	cd $* && go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=60m | tee lpm.bm
+	cd $* && go test -run=XX -count=10 -cpu=1 -bench='^Benchmark(Contains|Lookup)' -timeout=60m | tee lpm.bm
 
 # tree/trie sizes, deterministic -> -benchtime=1x
 %/size.bm:
 	cd $* && go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
+
+# build the table under test from the full table, immutable ones included
+%/build.bm:
+	cd $* && go test -run=XX -count=6 -cpu=1 -bench=Build -timeout=25m | tee build.bm
 
 # insert/delete
 %/update.bm:

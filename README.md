@@ -58,7 +58,15 @@ On the full table, the lookups run in three modes, after the cache sweep of bart
 
 On the random sets, up to 100k prefixes, the lookups run warm only.
 
-Besides, the memory per route of the tables, and the time to insert and delete routes.
+Besides:
+
+- **size**: the memory per route of the tables.
+- **build**: the time per route to build the table under test from the full table, from
+  empty to ready for lookups, the snapshot of netipds and the `Freeze` of bart.Frozen and
+  bart.LiteFrozen included.
+- **update**: the time per route to insert and delete the random sets, and to delete all
+  routes of the full table.
+
 bart.Frozen and bart.LiteFrozen are immutable copies of a bart.Table and a bart.Lite, made
 by `Freeze`: they have no update benchmarks, and their memory is measured without the
 table they are made from. bart.Fast is gone, it is an alias of bart.Table now.
@@ -78,11 +86,11 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
   $ make -B all   # takes some time!
 ```
 
-`make` writes the results of each implementation into its directory, `lpm.bm`, `size.bm`
-and `update.bm`, and prints one table per kind, all implementations side by side, compared
-with bart.Table in the first column, made with
-[benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are
-not part of the repository: they depend on the machine, measure on your own.
+`make` writes the results of each implementation into its directory, `lpm.bm`, `size.bm`,
+`build.bm` and `update.bm`, and prints one table per kind, all implementations side by
+side, compared with bart.Table in the first column, made with
+[benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are not
+part of the repository: they depend on the machine, measure on your own.
 
 The benchmarks and tests of all implementations are generated from one set of templates,
 [gen](gen/main.go): an implementation is described by a few expressions, how to insert,

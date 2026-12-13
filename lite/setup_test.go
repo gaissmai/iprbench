@@ -24,6 +24,12 @@ var (
 
 // Lite has no values, so there is no Lookup benchmark.
 func newTable(routes []netip.Prefix) *bart.Lite {
+	return fill(routes)
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []netip.Prefix) *bart.Lite {
 	rt := new(bart.Lite)
 	for _, route := range routes {
 		rt.Insert(route)

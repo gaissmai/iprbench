@@ -27,6 +27,12 @@ var (
 // PrefixMap.ParentOf, both on the immutable PrefixMap; updates go to the
 // PrefixMapBuilder. The size is measured without the builder.
 func newTable(routes []netip.Prefix) *netipds.PrefixMap[uint32] {
+	return fill(routes)
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []netip.Prefix) *netipds.PrefixMap[uint32] {
 	rt := new(netipds.PrefixMapBuilder[uint32])
 	for i, route := range routes {
 		_ = rt.Set(route, uint32(i))

@@ -25,6 +25,12 @@ var (
 // Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.
 // The size is measured without the table it is made from.
 func newTable(routes []netip.Prefix) *bart.Frozen[uint32] {
+	return fill(routes)
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []netip.Prefix) *bart.Frozen[uint32] {
 	rt := new(bart.Table[uint32])
 	for i, route := range routes {
 		rt.Insert(route, uint32(i))
