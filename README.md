@@ -78,5 +78,11 @@ and `update.bm`, and prints the comparison of each implementation with bart.Tabl
 with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are
 not part of the repository: they depend on the machine, measure on your own.
 
+The benchmarks and tests of all implementations are generated from one set of templates,
+[gen](gen/main.go): an implementation is described by a few expressions, how to insert,
+delete and look up. The generated code calls the methods directly, no interfaces, no
+function values and no generics in the measurement. After a change, run `make gen`; a test
+fails if a generated file is out of date.
+
 The results of the former measurements are removed, they were made with probes that
 favored some implementations. New numbers will follow after the rework of the suite.

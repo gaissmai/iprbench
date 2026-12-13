@@ -1,10 +1,14 @@
-.PHONY: all dep
+.PHONY: all dep gen
 
 all: size lpm update
 
 dep:
 	go mod tidy
 	go install tool
+
+# the benchmarks and tests of all implementations are generated, see gen/main.go
+gen:
+	go run ./gen
 
 size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm kentik-patricia/size.bm
 	@echo

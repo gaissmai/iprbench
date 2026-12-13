@@ -1,0 +1,176 @@
+// Command gen writes the benchmarks and tests of all implementations from
+// one set of templates, run it from the root of the repository:
+//
+//	go run ./gen
+//
+// The implementations differ only in the few expressions of their lib
+// entry below. The generated code calls the methods directly: no
+// interfaces, no function values and no generics in the measurement,
+// all three would add an indirect call of a few nanoseconds and prevent
+// inlining.
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"go/format"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"text/template"
+)
+
+// lib describes how to use one implementation. Expressions use rt for the
+// table or builder, route and i in the insert loop, PROBE for a probe.
+type lib struct {
+	Dir    string
+	Import string // import path of the implementation, "" if only its adapter uses it
+	Note   string // comment above newTable
+
+	Type      string // the table under test
+	Empty     string // a new, empty table or builder
+	RouteConv string // converts the []netip.Prefix for Insert and Delete, "" for none
+	Insert    string // inserts route with value uint32(i)
+	UsesIndex bool   // Insert uses i
+	Finish    string // the table under test, made from rt
+	Delete    string // deletes route
+
+	ProbeConv string // converts the []netip.Addr probes, "" for none
+	ProbeOne  string // converts one probe ip for the correctness test
+
+	Contains string // reports whether a route matches PROBE, "" if there is no such lookup
+	Lookup   string // sets val and ok for PROBE, "" if there is no such lookup
+	ValType  string
+	ValDep   string // int made from val, 0 at runtime, for the chase mode
+	ValWrong string // reports whether val is not the index wantIdx
+
+	CorrectImports []string
+}
+
+var libs = []lib{
+	{
+		Dir:    "bart",
+		Import: "github.com/gaissmai/bart",
+		Type:   "*bart.Table[uint32]", Empty: "new(bart.Table[uint32])",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
+		Delete:   "rt.Delete(route)",
+		ProbeOne: "ip",
+		Contains: "rt.Contains(PROBE)",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+	},
+	{
+		Dir:    "fast",
+		Import: "github.com/gaissmai/bart",
+		Type:   "*bart.Fast[uint32]", Empty: "new(bart.Fast[uint32])",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
+		Delete:   "rt.Delete(route)",
+		ProbeOne: "ip",
+		Contains: "rt.Contains(PROBE)",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+	},
+	{
+		Dir:    "lite",
+		Import: "github.com/gaissmai/bart",
+		Note:   "Lite has no values, so there is no Lookup benchmark.",
+		Type:   "*bart.Lite", Empty: "new(bart.Lite)",
+		Insert: "rt.Insert(route)", Finish: "rt",
+		Delete:   "rt.Delete(route)",
+		ProbeOne: "ip",
+		Contains: "rt.Contains(PROBE)",
+	},
+	{
+		Dir:    "netipds",
+		Import: "github.com/aromatt/netipds",
+		Note: "netipds looks up prefixes, the probes are converted to /32 and /128\n" +
+			"before the measurement. Contains is PrefixMap.Encompasses, Lookup is\n" +
+			"PrefixMap.ParentOf, both on the immutable PrefixMap; updates go to the\n" +
+			"PrefixMapBuilder. The size is measured without the builder.",
+		Type: "*netipds.PrefixMap[uint32]", Empty: "new(netipds.PrefixMapBuilder[uint32])",
+		Insert: "_ = rt.Set(route, uint32(i))", UsesIndex: true, Finish: "rt.PrefixMap()",
+		Delete:    "_ = rt.Remove(route)",
+		ProbeConv: "common.AddrsToPfxs", ProbeOne: "netip.PrefixFrom(ip, ip.BitLen())",
+		Contains: "rt.Encompasses(PROBE)",
+		Lookup:   "_, val, ok = rt.ParentOf(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+		CorrectImports: []string{"net/netip"},
+	},
+	{
+		Dir: "critbitgo",
+		Note: "critbitgo takes net.IP and net.IPNet, the probes and routes are\n" +
+			"converted before the measurement. It stores values as interface{}.",
+		Type: "*Table", Empty: "NewTable()",
+		RouteConv: "common.PfxsToIPNets",
+		Insert:    "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
+		Delete:    "rt.Delete(route)",
+		ProbeConv: "common.AddrsToIPs", ProbeOne: "common.AddrToIP(ip)",
+		Contains: "rt.Contains(PROBE)",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "any",
+		ValDep: "int(val.(uint32) >> 31)", ValWrong: "val != uint32(wantIdx)",
+	},
+	{
+		Dir:  "kentik-patricia",
+		Note: "kentik/patricia has no lookup without value, so there is no Contains\nbenchmark.",
+		Type: "*Table[uint32]", Empty: "NewTable[uint32]()",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
+		Delete:   "rt.Delete(route)",
+		ProbeOne: "ip",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+	},
+}
+
+var funcs = template.FuncMap{
+	// call puts the probe expression into a call
+	"call": func(expr, probe string) string { return strings.ReplaceAll(expr, "PROBE", probe) },
+	// conv applies a conversion function, if any
+	"conv": func(fn, arg string) string {
+		if fn == "" {
+			return arg
+		}
+		return fn + "(" + arg + ")"
+	},
+	// comment turns lines into a Go comment
+	"comment": func(s string) string {
+		if s == "" {
+			return ""
+		}
+		return "// " + strings.ReplaceAll(s, "\n", "\n// ") + "\n"
+	},
+}
+
+var tmpls = template.Must(template.New("").Funcs(funcs).Parse(files))
+
+// fileNames are the generated files in every directory, the names of the
+// templates.
+var fileNames = []string{"setup_test.go", "lpm_test.go", "correct_test.go", "size_test.go", "update_test.go"}
+
+// render returns the gofmt-ed content of one generated file.
+func render(l lib, name string) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := tmpls.ExecuteTemplate(&buf, name, l); err != nil {
+		return nil, err
+	}
+	src, err := format.Source(buf.Bytes())
+	if err != nil {
+		return nil, fmt.Errorf("%s/%s: %w\n%s", l.Dir, name, err, buf.Bytes())
+	}
+	return src, nil
+}
+
+func main() {
+	log.SetFlags(0)
+	for _, l := range libs {
+		for _, name := range fileNames {
+			src, err := render(l, name)
+			if err != nil {
+				log.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(l.Dir, name), src, 0o644); err != nil {
+				log.Fatal(err)
+			}
+		}
+	}
+}
