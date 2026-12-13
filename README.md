@@ -124,3 +124,13 @@ fails if a generated file is out of date.
 
 The results of the former measurements are removed, they were made with probes that
 favored some implementations. New numbers will follow after the rework of the suite.
+
+## Credit
+
+The full Internet routing table used by the benchmarks is a snapshot of the table of
+[bgp.tools](https://bgp.tools), used with their permission, the same as in the tests and
+benchmarks of bart.
+
+The rework of this suite in December 2026, test data, probes, measuring modes and the code
+generator, was developed with Claude, the AI assistant by
+[Anthropic](https://www.anthropic.com); the design decisions and the review are mine.
