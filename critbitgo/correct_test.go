@@ -17,8 +17,7 @@ func TestMatchIP(t *testing.T) {
 
 	t.Run("IPv4", func(t *testing.T) {
 		t.Parallel()
-		for range 1_000 {
-			netIP := common.MatchIP4(pfxs)
+		for _, netIP := range common.MatchManyIP4(1_000, pfxs) {
 			ip := common.AddrToIP(netIP)
 			if ok := rt.Contains(ip); !ok {
 				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
@@ -28,8 +27,7 @@ func TestMatchIP(t *testing.T) {
 
 	t.Run("IPv6", func(t *testing.T) {
 		t.Parallel()
-		for range 1_000 {
-			netIP := common.MatchIP6(pfxs)
+		for _, netIP := range common.MatchManyIP6(1_000, pfxs) {
 			ip := common.AddrToIP(netIP)
 			if ok := rt.Contains(ip); !ok {
 				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
@@ -49,11 +47,8 @@ func TestMissIP(t *testing.T) {
 
 	t.Run("IPv4", func(t *testing.T) {
 		t.Parallel()
-		for range 1_000 {
-			netIP := common.MissIP4(pfxs)
-			t.Log(netIP)
+		for _, netIP := range common.MissManyIP4(1_000, pfxs) {
 			ip := common.AddrToIP(netIP)
-			t.Log(ip)
 			if ok := rt.Contains(ip); ok {
 				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
 			}
@@ -62,8 +57,7 @@ func TestMissIP(t *testing.T) {
 
 	t.Run("IPv6", func(t *testing.T) {
 		t.Parallel()
-		for range 1_000 {
-			netIP := common.MissIP6(pfxs)
+		for _, netIP := range common.MissManyIP6(1_000, pfxs) {
 			ip := common.AddrToIP(netIP)
 			if ok := rt.Contains(ip); ok {
 				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)

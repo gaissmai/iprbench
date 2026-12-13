@@ -11,8 +11,16 @@ comparing benchmarks for some golang IP routing table implementations:
 	github.com/kentik/patricia
 ```
 
-The ~1_000_000 **Tier1** prefix test records (IPv4 and IPv6 routes) are from a full Internet
-routing table with typical ISP prefix distribution.
+The **Tier1** prefix test records, 1,079,475 IPv4 and 263,049 IPv6 routes, are a snapshot
+of the full Internet routing table of [bgp.tools](https://bgp.tools), used with their
+permission, see [testdata](testdata/README.md). It is the same table as in the tests and
+benchmarks of bart.
+
+The probe addresses are generated independently of the implementations under test: a
+matching address is drawn uniformly from inside a random route, a missing address uniformly
+from the address space (IPv6: 2000::/3) and checked against the coverage of the routes. All
+test sets are generated with fixed seeds, so every run, and every implementation, gets the
+same prefixes and probes.
 
 In comparison, the prefix lengths for the _real-world_ random test sets are equally distributed
 between /8-28 for IPv4 and /16-56 bits for IPv6 (limited to the 2000::/3 global unicast address space).
