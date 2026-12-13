@@ -6,7 +6,7 @@ dep:
 	go mod tidy
 	go install tool
 
-size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm lpmtrie/size.bm kentik-patricia/size.bm
+size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm kentik-patricia/size.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   lite/size.bm
 	@echo
@@ -16,11 +16,9 @@ size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm l
 	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   critbitgo/size.bm
 	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   lpmtrie/size.bm
-	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   kentik-patricia/size.bm
 
-lpm: bart/lpm.bm lite/lpm.bm fast/lpm.bm netipds/lpm.bm critbitgo/lpm.bm lpmtrie/lpm.bm kentik-patricia/lpm.bm
+lpm: bart/lpm.bm lite/lpm.bm fast/lpm.bm netipds/lpm.bm critbitgo/lpm.bm kentik-patricia/lpm.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/lpm.bm   lite/lpm.bm
 	@echo
@@ -30,12 +28,10 @@ lpm: bart/lpm.bm lite/lpm.bm fast/lpm.bm netipds/lpm.bm critbitgo/lpm.bm lpmtrie
 	@echo
 	@go tool benchstat -ignore=pkg bart/lpm.bm   critbitgo/lpm.bm
 	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   lpmtrie/lpm.bm
-	@echo
 	@go tool benchstat -ignore=pkg bart/lpm.bm   kentik-patricia/lpm.bm
 
 
-update: bart/update.bm lite/update.bm fast/update.bm netipds/update.bm critbitgo/update.bm lpmtrie/update.bm kentik-patricia/update.bm
+update: bart/update.bm lite/update.bm fast/update.bm netipds/update.bm critbitgo/update.bm kentik-patricia/update.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/update.bm    lite/update.bm
 	@echo
@@ -44,8 +40,6 @@ update: bart/update.bm lite/update.bm fast/update.bm netipds/update.bm critbitgo
 	@go tool benchstat -ignore=pkg bart/update.bm    netipds/update.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/update.bm    critbitgo/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    lpmtrie/update.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/update.bm    kentik-patricia/update.bm
 
@@ -66,9 +60,6 @@ netipds/lpm.bm:
 
 critbitgo/lpm.bm:
 	cd critbitgo &&        go test -run=XX -count=10 -cpu=1 -bench=Lpm -timeout=25m | tee lpm.bm
-
-lpmtrie/lpm.bm:
-	cd lpmtrie &&          go test -run=XX -count=10 -cpu=1 -bench=Lpm -timeout=25m | tee lpm.bm
 
 kentik-patricia/lpm.bm:
 	cd kentik-patricia &&  go test -run=XX -count=10 -cpu=1 -bench=Lpm -timeout=25m | tee lpm.bm
@@ -91,9 +82,6 @@ netipds/size.bm:
 critbitgo/size.bm:
 	cd critbitgo &&        go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
 
-lpmtrie/size.bm:
-	cd lpmtrie &&          go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
-
 kentik-patricia/size.bm:
 	cd kentik-patricia &&  go test -run=XX -cpu=1 -count=6 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
 
@@ -115,9 +103,6 @@ netipds/update.bm:
 
 critbitgo/update.bm:
 	cd critbitgo &&        go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-lpmtrie/update.bm:
-	cd lpmtrie &&          go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
 
 kentik-patricia/update.bm:
 	cd kentik-patricia &&  go test -run=XX -cpu=1 -count=6 -bench='Insert|Delete' -timeout=25m | tee update.bm
