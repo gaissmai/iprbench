@@ -22,10 +22,12 @@ var (
 	randomRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes6(1_000_000) })
 )
 
-func newTable(routes []netip.Prefix) *bart.Fast[uint32] {
-	rt := new(bart.Fast[uint32])
+// Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.
+// The size is measured without the table it is made from.
+func newTable(routes []netip.Prefix) *bart.Frozen[uint32] {
+	rt := new(bart.Table[uint32])
 	for i, route := range routes {
 		rt.Insert(route, uint32(i))
 	}
-	return rt
+	return rt.Freeze()
 }

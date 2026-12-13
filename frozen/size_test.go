@@ -15,7 +15,7 @@ import (
 func runSize(b *testing.B, routes []netip.Prefix) {
 	for _, k := range common.SizeRoutes {
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			var rt *bart.Fast[uint32]
+			var rt *bart.Frozen[uint32]
 			bytes := common.HeapDelta(func() { rt = newTable(routes[:k]) })
 			runtime.KeepAlive(rt)
 

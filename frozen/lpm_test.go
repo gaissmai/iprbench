@@ -11,7 +11,7 @@ import (
 	"github.com/gaissmai/bart"
 )
 
-func runContains(b *testing.B, rt *bart.Fast[uint32], routes []netip.Prefix, modes []common.Mode) {
+func runContains(b *testing.B, rt *bart.Frozen[uint32], routes []netip.Prefix, modes []common.Mode) {
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
@@ -42,7 +42,7 @@ func BenchmarkContainsRandomPfxs(b *testing.B) {
 	}
 }
 
-func runLookup(b *testing.B, rt *bart.Fast[uint32], routes []netip.Prefix, modes []common.Mode) {
+func runLookup(b *testing.B, rt *bart.Frozen[uint32], routes []netip.Prefix, modes []common.Mode) {
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			if m.Chase && pk.Miss {
