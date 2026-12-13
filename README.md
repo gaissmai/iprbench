@@ -46,11 +46,15 @@ Two lookups are measured, each only where an implementation has it:
   bart.Frozen, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
   kentik/patricia.
 
-On the full table, the lookups run in three modes, after the cache sweep of bart:
+On the full table, the lookups run in four modes, after the cache sweep of bart:
 
 - **warm**: 1Ki probes, independent lookups; the touched nodes stay in the caches.
 - **cold**: 1Mi probes, independent lookups, spread over the whole table; the CPU may
   overlap their cache misses, this is the throughput.
+- **zipf**: 1Mi probes drawn from the probes of cold with a Zipf distribution, s = 1.1: few
+  destinations get most of the lookups, as in real traffic; the top 100 get about half, the
+  top 1000 about 70%. Independent lookups, between warm and cold: the hot paths stay in the
+  caches, the long tail doesn't.
 - **chase**: the same 1Mi probes, the index of the next probe depends on the value found
   by the lookup, every lookup waits for the previous one; this is the latency. It runs only
   for Lookup and only for matching probes: Contains and a miss have no value to depend on,

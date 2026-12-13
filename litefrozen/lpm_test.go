@@ -15,7 +15,7 @@ func runContains(b *testing.B, rt *bart.LiteFrozen, routes []netip.Prefix, modes
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := pk.Fn(m.Probes, routes)
+				probes := common.ProbesFor(pk, m, routes)
 				mask := m.Probes - 1
 
 				ok := false

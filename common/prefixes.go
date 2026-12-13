@@ -20,6 +20,7 @@ const (
 	seedPrefix6  = 6
 	seedRandomV4 = 40
 	seedRandomV6 = 60
+	seedZipf     = 80
 )
 
 func newRand(seed, stream uint64) *rand.Rand {
