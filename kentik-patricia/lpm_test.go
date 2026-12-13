@@ -7,63 +7,40 @@ import (
 	"local/iprbench/common"
 )
 
-func BenchmarkLpmTier1Pfxs(b *testing.B) {
-	benchmarks := []struct {
-		name string
-		fn   func(int, []netip.Prefix) []netip.Addr
-	}{
-		{"RandomMatchIP4", common.MatchManyIP4},
-		{"RandomMatchIP6", common.MatchManyIP6},
-		{"RandomMissIP4", common.MissManyIP4},
-		{"RandomMissIP6", common.MissManyIP6},
+// kentik/patricia has no lookup without value, so there is no Contains
+// benchmark.
+
+func newTable(routes []netip.Prefix) *Table[uint32] {
+	rt := NewTable[uint32]()
+	for i, route := range routes {
+		rt.Insert(route, uint32(i))
 	}
+	return rt
+}
 
-	rt := NewTable[any]()
-	for _, route := range tier1Routes {
-		rt.Insert(route, nil)
-	}
+func runLookup(b *testing.B, rt *Table[uint32], routes []netip.Prefix) {
+	for _, pk := range common.ProbeKinds {
+		b.Run(pk.Name, func(b *testing.B) {
+			ips := pk.Fn(common.N, routes)
 
-	for _, bm := range benchmarks {
-		b.Run(bm.name, func(b *testing.B) {
-			manyIPs := bm.fn(common.N, tier1Routes)
-
+			var val uint32
 			ok := false
 			for i := 0; b.Loop(); i++ {
-				_, ok = rt.Lookup(manyIPs[i&common.Mask])
+				val, ok = rt.Lookup(ips[i&common.Mask])
 			}
-			common.Sink = ok
+			common.Sink = [2]any{val, ok}
 		})
 	}
 }
 
-func BenchmarkLpmRandomPfxs(b *testing.B) {
-	benchmarks := []struct {
-		name string
-		fn   func(int, []netip.Prefix) []netip.Addr
-	}{
-		{"RandomMatchIP4", common.MatchManyIP4},
-		{"RandomMatchIP6", common.MatchManyIP6},
-		{"RandomMissIP4", common.MissManyIP4},
-		{"RandomMissIP6", common.MissManyIP6},
-	}
+func BenchmarkLookupTier1Pfxs(b *testing.B) {
+	runLookup(b, newTable(tier1Routes), tier1Routes)
+}
 
+func BenchmarkLookupRandomPfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		for _, bm := range benchmarks {
-
-			rt := NewTable[any]()
-			for _, route := range randomRoutes[:k] {
-				rt.Insert(route, nil)
-			}
-
-			b.Run(common.IntMap[k]+"/"+bm.name, func(b *testing.B) {
-				manyIPs := bm.fn(common.N, randomRoutes[:k])
-
-				ok := false
-				for i := 0; b.Loop(); i++ {
-					_, ok = rt.Lookup(manyIPs[i&common.Mask])
-				}
-				common.Sink = ok
-			})
-		}
+		b.Run(common.IntMap[k], func(b *testing.B) {
+			runLookup(b, newTable(randomRoutes[:k]), randomRoutes[:k])
+		})
 	}
 }

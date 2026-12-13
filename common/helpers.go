@@ -3,6 +3,7 @@ package common
 import (
 	"net"
 	"net/netip"
+	"runtime"
 )
 
 var Sink any
@@ -30,6 +31,24 @@ const (
 	N    = 1024
 	Mask = 1024 - 1
 )
+
+// SizeRoutes are the table sizes of the size benchmarks.
+var SizeRoutes = []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000}
+
+// HeapDelta returns the bytes that build leaves on the heap: build must
+// store what it builds in a variable the caller keeps alive, and drop
+// everything else, e.g. a builder.
+func HeapDelta(build func()) float64 {
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	build()
+	runtime.GC()
+	runtime.GC()
+	runtime.ReadMemStats(&after)
+	return float64(int64(after.HeapAlloc) - int64(before.HeapAlloc))
+}
 
 func IPis4(ip net.IP) bool {
 	return ip.To4() != nil

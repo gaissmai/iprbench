@@ -45,6 +45,18 @@ func (t *Table) Delete(pfx net.IPNet) {
 	}
 }
 
+// Lookup returns the value of the longest matching route. critbitgo stores
+// values as interface{}.
+func (t *Table) Lookup(ip net.IP) (val any, ok bool) {
+	var route *net.IPNet
+	if common.IPis4(ip) {
+		route, val, _ = t.v4.MatchIP(ip)
+	} else {
+		route, val, _ = t.v6.MatchIP(ip)
+	}
+	return val, route != nil
+}
+
 func (t *Table) Contains(ip net.IP) bool {
 	if common.IPis4(ip) {
 		ok, _ := t.v4.ContainedIP(ip)

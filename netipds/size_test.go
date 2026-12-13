@@ -1,6 +1,7 @@
 package main_test
 
 import (
+	"net/netip"
 	"runtime"
 	"testing"
 
@@ -9,90 +10,22 @@ import (
 	"github.com/aromatt/netipds"
 )
 
-func BenchmarkTier1PfxSize(b *testing.B) {
-	var startMem, endMem runtime.MemStats
-
-	for _, k := range []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000} {
-		psb := new(netipds.PrefixSetBuilder)
-
-		runtime.GC()
-		runtime.ReadMemStats(&startMem)
-
+// The builder is dropped inside newTable, only the immutable PrefixMap is
+// measured.
+func runSize(b *testing.B, routes []netip.Prefix) {
+	for _, k := range common.SizeRoutes {
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			for _, cidr := range tier1Routes[:k] {
-				psb.Add(cidr)
-			}
-			runtime.GC()
-			runtime.ReadMemStats(&endMem)
+			var rt *netipds.PrefixMap[uint32]
+			bytes := common.HeapDelta(func() { rt = newTable(routes[:k]) })
+			runtime.KeepAlive(rt)
 
-			b.ReportMetric(float64(endMem.HeapAlloc-startMem.HeapAlloc)/(float64(k)), "bytes/route")
+			b.ReportMetric(bytes/float64(k), "bytes/route")
 			b.ReportMetric(0, "ns/op")
 		})
 	}
 }
 
-func BenchmarkRandomPfx4Size(b *testing.B) {
-	var startMem, endMem runtime.MemStats
-
-	for _, k := range []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000} {
-		psb := new(netipds.PrefixSetBuilder)
-
-		runtime.GC()
-		runtime.ReadMemStats(&startMem)
-
-		b.Run(common.IntMap[k], func(b *testing.B) {
-			for _, cidr := range randomRoutes4[:k] {
-				psb.Add(cidr)
-			}
-			runtime.GC()
-			runtime.ReadMemStats(&endMem)
-
-			b.ReportMetric(float64(endMem.HeapAlloc-startMem.HeapAlloc)/(float64(k)), "bytes/route")
-			b.ReportMetric(0, "ns/op")
-		})
-	}
-}
-
-func BenchmarkRandomPfx6Size(b *testing.B) {
-	var startMem, endMem runtime.MemStats
-
-	for _, k := range []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000} {
-		psb := new(netipds.PrefixSetBuilder)
-
-		runtime.GC()
-		runtime.ReadMemStats(&startMem)
-
-		b.Run(common.IntMap[k], func(b *testing.B) {
-			for _, cidr := range randomRoutes6[:k] {
-				psb.Add(cidr)
-			}
-			runtime.GC()
-			runtime.ReadMemStats(&endMem)
-
-			b.ReportMetric(float64(endMem.HeapAlloc-startMem.HeapAlloc)/(float64(k)), "bytes/route")
-			b.ReportMetric(0, "ns/op")
-		})
-	}
-}
-
-func BenchmarkRandomPfxSize(b *testing.B) {
-	var startMem, endMem runtime.MemStats
-
-	for _, k := range []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000} {
-		psb := new(netipds.PrefixSetBuilder)
-
-		runtime.GC()
-		runtime.ReadMemStats(&startMem)
-
-		b.Run(common.IntMap[k], func(b *testing.B) {
-			for _, cidr := range randomRoutes[:k] {
-				psb.Add(cidr)
-			}
-			runtime.GC()
-			runtime.ReadMemStats(&endMem)
-
-			b.ReportMetric(float64(endMem.HeapAlloc-startMem.HeapAlloc)/(float64(k)), "bytes/route")
-			b.ReportMetric(0, "ns/op")
-		})
-	}
-}
+func BenchmarkTier1PfxSize(b *testing.B)   { runSize(b, tier1Routes) }
+func BenchmarkRandomPfx4Size(b *testing.B) { runSize(b, randomRoutes4) }
+func BenchmarkRandomPfx6Size(b *testing.B) { runSize(b, randomRoutes6) }
+func BenchmarkRandomPfxSize(b *testing.B)  { runSize(b, randomRoutes) }

@@ -10,14 +10,13 @@ import (
 
 func BenchmarkInsertRandomPfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		name := common.IntMap[k]
 		randomPfxs := common.RandomRealWorldPrefixes(k)
 
-		b.Run(name, func(b *testing.B) {
+		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
-				rt := new(bart.Table[any])
-				for _, route := range randomPfxs {
-					rt.Insert(route, nil)
+				rt := new(bart.Table[uint32])
+				for i, route := range randomPfxs {
+					rt.Insert(route, uint32(i))
 				}
 			}
 			b.ReportMetric(float64(b.Elapsed())/float64(k)/float64(b.N), "ns/route")
@@ -28,17 +27,12 @@ func BenchmarkInsertRandomPfxs(b *testing.B) {
 
 func BenchmarkDeleteRandomPfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-
 		randomPfxs := common.RandomRealWorldPrefixes(k)
-		name := common.IntMap[k]
 
-		b.Run(name, func(b *testing.B) {
+		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
 				b.StopTimer()
-				rt := new(bart.Table[any])
-				for _, route := range randomPfxs {
-					rt.Insert(route, nil)
-				}
+				rt := newTable(randomPfxs)
 				b.StartTimer()
 
 				for _, route := range randomPfxs {

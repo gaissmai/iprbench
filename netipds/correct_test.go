@@ -5,68 +5,28 @@ import (
 	"testing"
 
 	"local/iprbench/common"
-
-	"github.com/aromatt/netipds"
 )
 
-func TestMatchIP(t *testing.T) {
+func TestCorrect(t *testing.T) {
 	t.Parallel()
 	pfxs := common.RandomRealWorldPrefixes(10_000)
+	rt := newTable(pfxs)
 
-	psb := new(netipds.PrefixSetBuilder)
-	for _, route := range pfxs {
-		psb.Add(route)
+	for _, pk := range common.ProbeKinds {
+		t.Run(pk.Name, func(t *testing.T) {
+			t.Parallel()
+			for _, ip := range pk.Fn(1_000, pfxs) {
+				wantIdx, wantOK := common.LongestMatch(pfxs, ip)
+				pfx := netip.PrefixFrom(ip, ip.BitLen())
+
+				if ok := rt.Encompasses(pfx); ok != wantOK {
+					t.Fatalf("Encompasses(%s) = %v, want %v", pfx, ok, wantOK)
+				}
+				_, val, ok := rt.ParentOf(pfx)
+				if ok != wantOK || (ok && int(val) != wantIdx) {
+					t.Fatalf("ParentOf(%s) = (%d, %v), want (%d, %v)", pfx, val, ok, wantIdx, wantOK)
+				}
+			}
+		})
 	}
-	rt := psb.PrefixSet()
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MatchManyIP4(1_000, pfxs) {
-			pfx := netip.PrefixFrom(ip, ip.BitLen())
-			if ok := rt.Encompasses(pfx); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MatchManyIP6(1_000, pfxs) {
-			pfx := netip.PrefixFrom(ip, ip.BitLen())
-			if ok := rt.Encompasses(pfx); !ok {
-				t.Fatalf("Contains(%s), expected true, got %v", ip, ok)
-			}
-		}
-	})
-}
-
-func TestMissIP(t *testing.T) {
-	t.Parallel()
-	pfxs := common.RandomRealWorldPrefixes(10_000)
-
-	psb := new(netipds.PrefixSetBuilder)
-	for _, route := range pfxs {
-		psb.Add(route)
-	}
-	rt := psb.PrefixSet()
-
-	t.Run("IPv4", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MissManyIP4(1_000, pfxs) {
-			pfx := netip.PrefixFrom(ip, ip.BitLen())
-			if ok := rt.Encompasses(pfx); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
-
-	t.Run("IPv6", func(t *testing.T) {
-		t.Parallel()
-		for _, ip := range common.MissManyIP6(1_000, pfxs) {
-			pfx := netip.PrefixFrom(ip, ip.BitLen())
-			if ok := rt.Encompasses(pfx); ok {
-				t.Fatalf("Contains(%s), expected false, got %v", ip, ok)
-			}
-		}
-	})
 }

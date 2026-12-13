@@ -20,8 +20,8 @@ func BenchmarkInsertRandomPfxs(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			for b.Loop() {
 				rt := NewTable()
-				for _, route := range randomIPNets {
-					rt.Insert(route, nil)
+				for i, route := range randomIPNets {
+					rt.Insert(route, uint32(i))
 				}
 			}
 			b.ReportMetric(float64(b.Elapsed())/float64(k)/float64(b.N), "ns/route")
@@ -44,8 +44,8 @@ func BenchmarkDeleteRandomPfxs(b *testing.B) {
 			for b.Loop() {
 				b.StopTimer()
 				rt := NewTable()
-				for _, route := range randomIPNets {
-					rt.Insert(route, nil)
+				for i, route := range randomIPNets {
+					rt.Insert(route, uint32(i))
 				}
 				b.StartTimer()
 
