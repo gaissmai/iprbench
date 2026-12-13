@@ -25,7 +25,11 @@ func runSize(b *testing.B, routes []netip.Prefix) {
 	}
 }
 
-func BenchmarkTier1PfxSize(b *testing.B)   { runSize(b, tier1Routes()) }
-func BenchmarkRandomPfx4Size(b *testing.B) { runSize(b, randomRoutes4()) }
-func BenchmarkRandomPfx6Size(b *testing.B) { runSize(b, randomRoutes6()) }
-func BenchmarkRandomPfxSize(b *testing.B)  { runSize(b, randomRoutes()) }
+func BenchmarkTier1PfxSize(b *testing.B)      { runSize(b, tier1Routes()) }
+func BenchmarkTier1LikePfx4Size(b *testing.B) { runSize(b, tier1LikeRoutes4()) }
+func BenchmarkTier1LikePfx6Size(b *testing.B) { runSize(b, tier1LikeRoutes6()) }
+func BenchmarkTier1LikePfxSize(b *testing.B)  { runSize(b, tier1LikeRoutes()) }
+
+// BenchmarkUniformPfxSize is a counter-check: uniformly distributed
+// lengths and addresses, unlike a real table.
+func BenchmarkUniformPfxSize(b *testing.B) { runSize(b, uniformRoutes()) }

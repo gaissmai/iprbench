@@ -31,11 +31,11 @@ func BenchmarkContainsTier1Pfxs(b *testing.B) {
 	runContains(b, newTable(routes), routes, common.ModesTier1Contains)
 }
 
-func BenchmarkContainsRandomPfxs(b *testing.B) {
+func BenchmarkContainsTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := randomRoutes()[:k]
+		routes := tier1LikeRoutes()[:k]
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			runContains(b, newTable(routes), routes, common.ModesRandom)
+			runContains(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
 }
@@ -74,11 +74,11 @@ func BenchmarkLookupTier1Pfxs(b *testing.B) {
 	runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
 }
 
-func BenchmarkLookupRandomPfxs(b *testing.B) {
+func BenchmarkLookupTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := randomRoutes()[:k]
+		routes := tier1LikeRoutes()[:k]
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			runLookup(b, newTable(routes), routes, common.ModesRandom)
+			runLookup(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
 }

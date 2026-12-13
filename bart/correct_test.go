@@ -11,7 +11,7 @@ import (
 // TestCorrect checks the lookups against common.LongestMatch, a linear scan.
 func TestCorrect(t *testing.T) {
 	t.Parallel()
-	pfxs := common.RandomRealWorldPrefixes(10_000)
+	pfxs := common.CorrectnessRoutes()
 	rt := newTable(pfxs)
 
 	for _, pk := range common.ProbeKinds {

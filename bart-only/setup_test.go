@@ -13,9 +13,7 @@ import (
 	"github.com/gaissmai/bart"
 )
 
-const pfxFile = "../testdata/prefixes.txt.gz"
-
-var tier1Routes = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(pfxFile) })
+var tier1Routes = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(common.Tier1File) })
 
 func newTable(routes []netip.Prefix) *bart.Table[uint32] {
 	rt := new(bart.Table[uint32])
@@ -39,9 +37,9 @@ func newPrefixes(is6 bool) []netip.Prefix {
 	rt := tier1Table()
 	var cand []netip.Prefix
 	if is6 {
-		cand = common.RandomRealWorldPrefixes6(4 * poolSize)
+		cand = common.Tier1LikePrefixes6(4 * poolSize)
 	} else {
-		cand = common.RandomRealWorldPrefixes4(4 * poolSize)
+		cand = common.Tier1LikePrefixes4(4 * poolSize)
 	}
 	pool := make([]netip.Prefix, 0, poolSize)
 	for _, pfx := range cand {

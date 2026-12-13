@@ -11,15 +11,14 @@ import (
 	"github.com/gaissmai/bart"
 )
 
-const pfxFile = "../testdata/prefixes.txt.gz"
-
 // The test sets are made on first use, not at the start of every test
 // binary: a benchmark that doesn't need a set doesn't wait for it.
 var (
-	tier1Routes   = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(pfxFile) })
-	randomRoutes  = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes(1_000_000) })
-	randomRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes4(1_000_000) })
-	randomRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes6(1_000_000) })
+	tier1Routes      = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(common.Tier1File) })
+	tier1LikeRoutes  = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes(1_000_000) })
+	tier1LikeRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes4(1_000_000) })
+	tier1LikeRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes6(1_000_000) })
+	uniformRoutes    = sync.OnceValue(func() []netip.Prefix { return common.UniformPrefixes(1_000_000) })
 )
 
 func newTable(routes []netip.Prefix) *bart.Table[uint32] {
