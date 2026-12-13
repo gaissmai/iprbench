@@ -196,6 +196,73 @@ func BenchmarkRandomPfx6Size(b *testing.B) { runSize(b, randomRoutes6()) }
 func BenchmarkRandomPfxSize(b *testing.B)  { runSize(b, randomRoutes()) }
 {{end}}
 
+{{define "parallel_test.go"}}{{template "header"}}
+import (
+	"sync/atomic"
+	"testing"
+
+	"local/iprbench/common"
+)
+
+// The parallel benchmarks run read-only lookups from GOMAXPROCS goroutines
+// on one shared table, with the probes of the cold mode, each goroutine
+// from another start; run them with -cpu=1,2,4,... The hits are summed up
+// atomically at the end, a shared sink would be a data race.
+var parallelHits atomic.Int64
+{{if .Contains}}
+func BenchmarkParallelContainsTier1Pfxs(b *testing.B) {
+	routes := tier1Routes()
+	rt := newTable(routes)
+	for _, pk := range common.ProbeKinds {
+		b.Run(pk.Name, func(b *testing.B) {
+			probes := {{conv .ProbeConv "pk.Fn(common.ModeCold.Probes, routes)"}}
+			mask := len(probes) - 1
+
+			var start atomic.Int64
+			b.RunParallel(func(pb *testing.PB) {
+				i := int(start.Add(1)) * 4099 // a prime, each goroutine starts elsewhere
+				hits := 0
+				for pb.Next() {
+					if {{call .Contains "probes[i&mask]"}} {
+						hits++
+					}
+					i++
+				}
+				parallelHits.Add(int64(hits))
+			})
+		})
+	}
+}
+{{end}}{{if .Lookup}}
+func BenchmarkParallelLookupTier1Pfxs(b *testing.B) {
+	routes := tier1Routes()
+	rt := newTable(routes)
+	for _, pk := range common.ProbeKinds {
+		b.Run(pk.Name, func(b *testing.B) {
+			probes := {{conv .ProbeConv "pk.Fn(common.ModeCold.Probes, routes)"}}
+			mask := len(probes) - 1
+
+			var start atomic.Int64
+			b.RunParallel(func(pb *testing.PB) {
+				i := int(start.Add(1)) * 4099 // a prime, each goroutine starts elsewhere
+				hits := 0
+				var val {{.ValType}}
+				ok := false
+				for pb.Next() {
+					{{call .Lookup "probes[i&mask]"}}
+					if ok {
+						hits++
+					}
+					i++
+				}
+				_ = val
+				parallelHits.Add(int64(hits))
+			})
+		})
+	}
+}
+{{end}}{{end}}
+
 {{define "build_test.go"}}{{template "header"}}
 import (
 	"testing"
