@@ -69,6 +69,17 @@ Besides:
 - **update**: the time per route to insert and delete the random sets, and to delete all
   routes of the full table.
 
+What only bart has is measured in [bart-only](bart-only), on the full table:
+
+- **persist**: a new version with one prefix more or less, `InsertPersist` and
+  `DeletePersist`; the old version stays as it is.
+- **txn**: batches of 1 to 1000 inserts, as a chain of persistent updates and as one
+  transaction, the time per update.
+- **freeze**: `Freeze` of bart.Table and bart.Lite, the time per route.
+- **rcu**: lookups from GOMAXPROCS goroutines through an atomic pointer, without a writer,
+  with a writer publishing up to 10,000 persistent updates per second, and with one
+  publishing as many as it manages.
+
 bart.Frozen and bart.LiteFrozen are immutable copies of a bart.Table and a bart.Lite, made
 by `Freeze`: they have no update benchmarks, and their memory is measured without the
 table they are made from. bart.Fast is gone, it is an alias of bart.Table now.
@@ -89,8 +100,9 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
 ```
 
 `make` writes the results of each implementation into its directory, `lpm.bm`, `size.bm`,
-`parallel.bm`, `build.bm` and `update.bm`, and prints one table per kind, all
-implementations side by side, compared with bart.Table in the first column, made with
+`parallel.bm`, `build.bm` and `update.bm`, those of bart-only into `bart-only.bm`, and
+prints one table per kind, all implementations side by side, compared with bart.Table in
+the first column, made with
 [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are not
 part of the repository: they depend on the machine, measure on your own.
 
