@@ -27,11 +27,6 @@ var IntMap = map[int]string{
 	2_000_000: "2_000_000",
 }
 
-const (
-	N    = 1024
-	Mask = 1024 - 1
-)
-
 // SizeRoutes are the table sizes of the size benchmarks.
 var SizeRoutes = []int{1_000, 10_000, 100_000, 200_000, 500_000, 1_000_000}
 
