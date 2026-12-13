@@ -79,8 +79,9 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
 ```
 
 `make` writes the results of each implementation into its directory, `lpm.bm`, `size.bm`
-and `update.bm`, and prints the comparison of each implementation with bart.Table, made
-with [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are
+and `update.bm`, and prints one table per kind, all implementations side by side, compared
+with bart.Table in the first column, made with
+[benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are
 not part of the repository: they depend on the machine, measure on your own.
 
 The benchmarks and tests of all implementations are generated from one set of templates,
