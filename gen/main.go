@@ -28,13 +28,15 @@ type lib struct {
 	Import string // import path of the implementation, "" if only its adapter uses it
 	Note   string // comment above newTable
 
-	Type      string // the table under test
-	Empty     string // a new, empty table or builder
-	RouteConv string // converts the []netip.Prefix for Insert and Delete, "" for none
-	Insert    string // inserts route with value uint32(i)
-	UsesIndex bool   // Insert uses i
-	Finish    string // the table under test, made from rt
-	Delete    string // deletes route
+	Type        string // the table under test
+	Empty       string // a new, empty table or builder
+	RouteConv   string // converts the []netip.Prefix for Insert and Delete, "" for none
+	RouteType   string // element type after RouteConv, netip.Prefix by default
+	RouteImport string // import for RouteType, "" for none
+	Insert      string // inserts route with value uint32(i)
+	UsesIndex   bool   // Insert uses i
+	Finish      string // the table under test, made from rt
+	Delete      string // deletes route
 
 	ProbeConv string // converts the []netip.Addr probes, "" for none
 	ProbeOne  string // converts one probe ip for the correctness test
@@ -126,8 +128,8 @@ var libs = []lib{
 		Note: "critbitgo takes net.IP and net.IPNet, the probes and routes are\n" +
 			"converted before the measurement. It stores values as interface{}.",
 		Type: "*Table", Empty: "NewTable()",
-		RouteConv: "common.PfxsToIPNets",
-		Insert:    "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
+		RouteConv: "common.PfxsToIPNets", RouteType: "net.IPNet", RouteImport: "net",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
 		Delete:    "rt.Delete(route)",
 		ProbeConv: "common.AddrsToIPs", ProbeOne: "common.AddrToIP(ip)",
 		Contains: "rt.Contains(PROBE)",
@@ -169,10 +171,13 @@ var tmpls = template.Must(template.New("").Funcs(funcs).Parse(files))
 
 // fileNames are the generated files in every directory, the names of the
 // templates.
-var fileNames = []string{"setup_test.go", "lpm_test.go", "correct_test.go", "size_test.go", "update_test.go"}
+var fileNames = []string{"setup_test.go", "lpm_test.go", "correct_test.go", "size_test.go", "build_test.go", "update_test.go"}
 
 // render returns the gofmt-ed content of one generated file.
 func render(l lib, name string) ([]byte, error) {
+	if l.RouteType == "" {
+		l.RouteType = "netip.Prefix"
+	}
 	var buf bytes.Buffer
 	if err := tmpls.ExecuteTemplate(&buf, name, l); err != nil {
 		return nil, err

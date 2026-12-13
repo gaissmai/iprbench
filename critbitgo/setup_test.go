@@ -3,6 +3,7 @@
 package main_test
 
 import (
+	"net"
 	"net/netip"
 	"sync"
 
@@ -23,8 +24,14 @@ var (
 // critbitgo takes net.IP and net.IPNet, the probes and routes are
 // converted before the measurement. It stores values as interface{}.
 func newTable(routes []netip.Prefix) *Table {
+	return fill(common.PfxsToIPNets(routes))
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []net.IPNet) *Table {
 	rt := NewTable()
-	for i, route := range common.PfxsToIPNets(routes) {
+	for i, route := range routes {
 		rt.Insert(route, uint32(i))
 	}
 	return rt

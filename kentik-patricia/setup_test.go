@@ -23,6 +23,12 @@ var (
 // kentik/patricia has no lookup without value, so there is no Contains
 // benchmark.
 func newTable(routes []netip.Prefix) *Table[uint32] {
+	return fill(routes)
+}
+
+// fill builds the table under test from routes in the form of the
+// implementation, value uint32(i) for routes[i].
+func fill(routes []netip.Prefix) *Table[uint32] {
 	rt := NewTable[uint32]()
 	for i, route := range routes {
 		rt.Insert(route, uint32(i))

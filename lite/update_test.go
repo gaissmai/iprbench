@@ -49,3 +49,23 @@ func BenchmarkDeleteRandomPfxs(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkDeleteTier1Pfxs deletes all routes of the full table, in the
+// order they were inserted.
+func BenchmarkDeleteTier1Pfxs(b *testing.B) {
+	routes := tier1Routes()
+	for b.Loop() {
+		b.StopTimer()
+		rt := new(bart.Lite)
+		for _, route := range routes {
+			rt.Insert(route)
+		}
+		b.StartTimer()
+
+		for _, route := range routes {
+			rt.Delete(route)
+		}
+	}
+	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+	b.ReportMetric(0, "ns/op")
+}
