@@ -58,7 +58,7 @@ func runContains(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []comm
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := {{conv .ProbeConv "pk.Fn(m.Probes, routes)"}}
+				probes := {{conv .ProbeConv "common.ProbesFor(pk, m, routes)"}}
 				mask := m.Probes - 1
 
 				ok := false
@@ -92,7 +92,7 @@ func runLookup(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []common
 				continue // a miss has no value to depend on, see common.Mode
 			}
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := {{conv .ProbeConv "pk.Fn(m.Probes, routes)"}}
+				probes := {{conv .ProbeConv "common.ProbesFor(pk, m, routes)"}}
 				mask := m.Probes - 1
 
 				var val {{.ValType}}

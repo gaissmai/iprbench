@@ -46,21 +46,21 @@ func LongestMatch(routes []netip.Prefix, ip netip.Addr) (idx int, ok bool) {
 
 // MatchManyIP4 returns n random IPv4 addresses covered by the routes.
 func MatchManyIP4(n int, routes []netip.Prefix) []netip.Addr {
-	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, false}, func() []netip.Addr {
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, false, false}, func() []netip.Addr {
 		return matchMany(n, routes, false)
 	})
 }
 
 // MatchManyIP6 returns n random IPv6 addresses covered by the routes.
 func MatchManyIP6(n int, routes []netip.Prefix) []netip.Addr {
-	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, false}, func() []netip.Addr {
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, false, false}, func() []netip.Addr {
 		return matchMany(n, routes, true)
 	})
 }
 
 // MissManyIP4 returns n random IPv4 addresses not covered by the routes.
 func MissManyIP4(n int, routes []netip.Prefix) []netip.Addr {
-	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, true}, func() []netip.Addr {
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, true, false}, func() []netip.Addr {
 		return missMany(n, routes, false)
 	})
 }
@@ -68,7 +68,7 @@ func MissManyIP4(n int, routes []netip.Prefix) []netip.Addr {
 // MissManyIP6 returns n random IPv6 addresses in 2000::/3 not covered by
 // the routes. Outside of 2000::/3 a miss is found at the root already.
 func MissManyIP6(n int, routes []netip.Prefix) []netip.Addr {
-	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, true}, func() []netip.Addr {
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, true, false}, func() []netip.Addr {
 		return missMany(n, routes, true)
 	})
 }
@@ -80,7 +80,7 @@ func MissManyIP6(n int, routes []netip.Prefix) []netip.Addr {
 type probeKey struct {
 	routes          *netip.Prefix // first element of the routes slice
 	nRoutes, probes int
-	is6, miss       bool
+	is6, miss, zipf bool
 }
 
 var probeCache sync.Map

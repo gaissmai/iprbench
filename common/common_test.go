@@ -195,3 +195,40 @@ func TestModes(t *testing.T) {
 		}
 	}
 }
+
+func TestZipf(t *testing.T) {
+	t.Parallel()
+	routes := RandomRealWorldPrefixes(10_000)
+	pk := ProbeKinds[0]
+	base := pk.Fn(ModeZipf.Probes, routes)
+	probes := ProbesFor(pk, ModeZipf, routes)
+
+	if len(probes) != ModeZipf.Probes {
+		t.Fatalf("%d zipf probes, want %d", len(probes), ModeZipf.Probes)
+	}
+	if !slices.Equal(probes, ProbesFor(pk, ModeZipf, routes)) {
+		t.Error("two calls differ")
+	}
+
+	// every probe is one of the base, and the top 1000 destinations get
+	// about 70% of the probes, see Mode
+	rank := make(map[netip.Addr]int, len(base))
+	for i, ip := range base {
+		if _, ok := rank[ip]; !ok {
+			rank[ip] = i
+		}
+	}
+	top := 0
+	for _, ip := range probes {
+		r, ok := rank[ip]
+		if !ok {
+			t.Fatalf("%s is not one of the base probes", ip)
+		}
+		if r < 1000 {
+			top++
+		}
+	}
+	if share := float64(top) / float64(len(probes)); share < 0.6 || share > 0.8 {
+		t.Errorf("top 1000 destinations get %.0f%% of the probes, want about 70%%", 100*share)
+	}
+}

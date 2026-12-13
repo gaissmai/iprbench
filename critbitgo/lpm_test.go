@@ -13,7 +13,7 @@ func runContains(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := common.AddrsToIPs(pk.Fn(m.Probes, routes))
+				probes := common.AddrsToIPs(common.ProbesFor(pk, m, routes))
 				mask := m.Probes - 1
 
 				ok := false
@@ -47,7 +47,7 @@ func runLookup(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.Mo
 				continue // a miss has no value to depend on, see common.Mode
 			}
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := common.AddrsToIPs(pk.Fn(m.Probes, routes))
+				probes := common.AddrsToIPs(common.ProbesFor(pk, m, routes))
 				mask := m.Probes - 1
 
 				var val any

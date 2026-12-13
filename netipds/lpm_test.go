@@ -15,7 +15,7 @@ func runContains(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Pre
 	for _, pk := range common.ProbeKinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := common.AddrsToPfxs(pk.Fn(m.Probes, routes))
+				probes := common.AddrsToPfxs(common.ProbesFor(pk, m, routes))
 				mask := m.Probes - 1
 
 				ok := false
@@ -49,7 +49,7 @@ func runLookup(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Prefi
 				continue // a miss has no value to depend on, see common.Mode
 			}
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := common.AddrsToPfxs(pk.Fn(m.Probes, routes))
+				probes := common.AddrsToPfxs(common.ProbesFor(pk, m, routes))
 				mask := m.Probes - 1
 
 				var val uint32

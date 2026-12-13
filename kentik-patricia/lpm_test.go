@@ -16,7 +16,7 @@ func runLookup(b *testing.B, rt *Table[uint32], routes []netip.Prefix, modes []c
 				continue // a miss has no value to depend on, see common.Mode
 			}
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
-				probes := pk.Fn(m.Probes, routes)
+				probes := common.ProbesFor(pk, m, routes)
 				mask := m.Probes - 1
 
 				var val uint32
