@@ -3,7 +3,6 @@ module local/iprbench
 go 1.26.0
 
 require (
-	github.com/Asphaltt/lpmtrie v0.0.0-20220205153150-3d814250b8ab
 	github.com/aromatt/netipds v0.1.11
 	github.com/gaissmai/bart v0.30.0
 	github.com/gaissmai/extnetip v1.3.2

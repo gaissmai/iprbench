@@ -7,9 +7,12 @@ comparing benchmarks for some golang IP routing table implementations:
 	github.com/gaissmai/bart.Fast
 	github.com/aromatt/netipds
 	github.com/k-sone/critbitgo
-	github.com/Asphaltt/lpmtrie
 	github.com/kentik/patricia
 ```
+
+`github.com/Asphaltt/lpmtrie` was removed: it returns wrong results. When a prefix is
+inserted after a more specific one inside it, e.g. 61.0.0.0/9 after 61.105.178.0/24,
+lookups find the shorter prefix only for addresses at its start, 61.124.26.168 is a miss.
 
 The **Tier1** prefix test records, 1,079,475 IPv4 and 263,049 IPv6 routes, are a snapshot
 of the full Internet routing table of [bgp.tools](https://bgp.tools), used with their
@@ -135,29 +138,6 @@ LpmRandomPfxs/100_000/RandomMatchIP6   33.95n ± 12%    240.80n ± 1%    +609.17
 LpmRandomPfxs/100_000/RandomMissIP4    26.13n ±  8%    836.60n ± 3%   +3102.30% (p=0.000 n=10)
 LpmRandomPfxs/100_000/RandomMissIP6    35.87n ± 12%    514.95n ± 2%   +1335.80% (p=0.000 n=10)
 geomean                                23.77n           336.6n        +1315.94%
-
-goos: linux
-goarch: amd64
-cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics
-                                     │ bart/lpm.bm  │             lpmtrie/lpm.bm              │
-                                     │    sec/op    │    sec/op      vs base                  │
-LpmTier1Pfxs/RandomMatchIP4            21.71n ± 13%   588.20n ±  4%  +2609.35% (p=0.000 n=10)
-LpmTier1Pfxs/RandomMatchIP6            40.45n ±  6%   484.75n ±  6%  +1098.39% (p=0.000 n=10)
-LpmTier1Pfxs/RandomMissIP4             21.45n ±  8%   409.30n ± 10%  +1808.60% (p=0.000 n=10)
-LpmTier1Pfxs/RandomMissIP6             38.64n ± 10%   319.90n ±  7%   +727.79% (p=0.000 n=10)
-LpmRandomPfxs/1_000/RandomMatchIP4     20.20n ±  2%   106.95n ±  2%   +429.46% (p=0.000 n=10)
-LpmRandomPfxs/1_000/RandomMatchIP6     18.29n ±  4%    94.54n ±  2%   +417.04% (p=0.000 n=10)
-LpmRandomPfxs/1_000/RandomMissIP4      19.37n ±  5%   104.00n ±  1%   +437.05% (p=0.000 n=10)
-LpmRandomPfxs/1_000/RandomMissIP6      17.01n ±  4%    94.71n ±  1%   +456.63% (p=0.000 n=10)
-LpmRandomPfxs/10_000/RandomMatchIP4    22.19n ±  7%   167.20n ±  1%   +653.49% (p=0.000 n=10)
-LpmRandomPfxs/10_000/RandomMatchIP6    22.89n ±  9%   139.95n ±  1%   +511.40% (p=0.000 n=10)
-LpmRandomPfxs/10_000/RandomMissIP4     21.09n ±  4%   163.50n ±  1%   +675.25% (p=0.000 n=10)
-LpmRandomPfxs/10_000/RandomMissIP6     21.71n ± 10%   135.15n ±  1%   +522.52% (p=0.000 n=10)
-LpmRandomPfxs/100_000/RandomMatchIP4   15.84n ± 11%   252.70n ±  3%  +1495.33% (p=0.000 n=10)
-LpmRandomPfxs/100_000/RandomMatchIP6   33.95n ± 12%   207.35n ±  1%   +510.66% (p=0.000 n=10)
-LpmRandomPfxs/100_000/RandomMissIP4    26.13n ±  8%   234.00n ±  1%   +795.69% (p=0.000 n=10)
-LpmRandomPfxs/100_000/RandomMissIP6    35.87n ± 12%   211.70n ±  2%   +490.27% (p=0.000 n=10)
-geomean                                23.77n          196.6n         +727.21%
 
 goos: linux
 goarch: amd64
@@ -316,37 +296,6 @@ geomean                      67.56         118.1        +74.78%
 goos: linux
 goarch: amd64
 cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics
-                         │ bart/size.bm │           lpmtrie/size.bm            │
-                         │ bytes/route  │ bytes/route   vs base                │
-Tier1PfxSize/1_000           105.3 ± 2%    215.6 ±  5%  +104.75% (p=0.002 n=6)
-Tier1PfxSize/10_000          83.96 ± 0%   210.50 ±  5%  +150.71% (p=0.002 n=6)
-Tier1PfxSize/100_000         56.72 ± 0%   209.90 ±  5%  +270.06% (p=0.002 n=6)
-Tier1PfxSize/200_000         49.53 ± 0%   209.20 ±  5%  +322.37% (p=0.002 n=6)
-Tier1PfxSize/500_000         42.90 ± 0%   207.90 ±  7%  +384.62% (p=0.002 n=6)
-Tier1PfxSize/1_000_000       39.74 ± 0%   205.00 ±  7%  +415.85% (p=0.002 n=6)
-RandomPfx4Size/1_000         82.62 ± 2%   205.50 ±  8%  +148.73% (p=0.002 n=6)
-RandomPfx4Size/10_000        57.37 ± 0%   186.70 ±  9%  +225.43% (p=0.002 n=6)
-RandomPfx4Size/100_000       72.09 ± 0%   179.60 ±  9%  +149.13% (p=0.002 n=6)
-RandomPfx4Size/200_000       65.15 ± 0%   178.50 ± 10%  +173.98% (p=0.002 n=6)
-RandomPfx4Size/500_000       52.44 ± 0%   176.80 ± 10%  +237.15% (p=0.002 n=6)
-RandomPfx4Size/1_000_000     46.46 ± 0%   175.50 ± 10%  +277.74% (p=0.002 n=6)
-RandomPfx6Size/1_000         83.74 ± 2%   228.00 ±  8%  +172.27% (p=0.002 n=6)
-RandomPfx6Size/10_000        101.4 ± 0%    222.5 ±  8%  +119.43% (p=0.002 n=6)
-RandomPfx6Size/100_000       71.69 ± 0%   213.90 ±  9%  +198.37% (p=0.002 n=6)
-RandomPfx6Size/200_000       69.38 ± 0%   210.50 ±  9%  +203.40% (p=0.002 n=6)
-RandomPfx6Size/500_000       72.35 ± 0%   206.70 ±  9%  +185.69% (p=0.002 n=6)
-RandomPfx6Size/1_000_000     78.93 ± 0%   204.90 ±  9%  +159.60% (p=0.002 n=6)
-RandomPfxSize/1_000          100.7 ± 2%    215.3 ±  5%  +113.80% (p=0.002 n=6)
-RandomPfxSize/10_000         74.11 ± 0%   210.30 ±  5%  +183.77% (p=0.002 n=6)
-RandomPfxSize/100_000        84.34 ± 0%   203.50 ±  7%  +141.29% (p=0.002 n=6)
-RandomPfxSize/200_000        75.60 ± 0%   198.70 ±  8%  +162.83% (p=0.002 n=6)
-RandomPfxSize/500_000        59.59 ± 0%   189.90 ±  9%  +218.68% (p=0.002 n=6)
-RandomPfxSize/1_000_000      52.03 ± 0%   181.40 ± 10%  +248.65% (p=0.002 n=6)
-geomean                      67.56         201.4        +198.08%
-
-goos: linux
-goarch: amd64
-cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics
                          │ bart/size.bm │       kentik-patricia/size.bm       │
                          │ bytes/route  │ bytes/route  vs base                │
 Tier1PfxSize/1_000           105.3 ± 2%    145.5 ± 1%   +38.18% (p=0.002 n=6)
@@ -440,21 +389,6 @@ DeleteRandomPfxs/10_000      88.18n ±  4%   171.50n ±  2%   +94.49% (p=0.002 n
 DeleteRandomPfxs/100_000     210.7n ± 10%    375.5n ±  3%   +78.23% (p=0.002 n=6)
 DeleteRandomPfxs/200_000     267.6n ± 13%    474.9n ± 10%   +77.43% (p=0.002 n=6)
 geomean                      182.7n          324.3n         +77.46%
-
-goos: linux
-goarch: amd64
-cpu: AMD Ryzen 7 PRO 4750U with Radeon Graphics
-                         │ bart/update.bm │           lpmtrie/update.bm           │
-                         │   sec/route    │   sec/route    vs base                │
-InsertRandomPfxs/1_000       196.8n ±  3%    371.9n ±  2%   +88.93% (p=0.002 n=6)
-InsertRandomPfxs/10_000      151.9n ±  2%    397.6n ±  2%  +161.78% (p=0.002 n=6)
-InsertRandomPfxs/100_000     222.0n ± 12%    667.8n ±  3%  +200.88% (p=0.002 n=6)
-InsertRandomPfxs/200_000     270.1n ± 12%    783.1n ±  4%  +189.91% (p=0.002 n=6)
-DeleteRandomPfxs/1_000       139.5n ±  3%    121.3n ±  3%   -13.08% (p=0.002 n=6)
-DeleteRandomPfxs/10_000      88.18n ±  4%   181.45n ± 10%  +105.77% (p=0.002 n=6)
-DeleteRandomPfxs/100_000     210.7n ± 10%    502.8n ±  9%  +138.69% (p=0.002 n=6)
-DeleteRandomPfxs/200_000     267.6n ± 13%    649.4n ±  7%  +142.61% (p=0.002 n=6)
-geomean                      182.7n          391.8n        +114.42%
 
 goos: linux
 goarch: amd64
