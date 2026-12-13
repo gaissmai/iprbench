@@ -73,6 +73,14 @@ func PfxToIPNet(p netip.Prefix) net.IPNet {
 	}
 }
 
+func PfxsToIPNets(pfxs []netip.Prefix) []net.IPNet {
+	result := make([]net.IPNet, 0, len(pfxs))
+	for _, p := range pfxs {
+		result = append(result, PfxToIPNet(p))
+	}
+	return result
+}
+
 func AddrsToPfxs(ips []netip.Addr) []netip.Prefix {
 	result := make([]netip.Prefix, 0, len(ips))
 	for _, ip := range ips {
