@@ -61,6 +61,8 @@ On the random sets, up to 100k prefixes, the lookups run warm only.
 Besides:
 
 - **size**: the memory per route of the tables.
+- **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
+  probes of the cold mode, run with `-cpu=1,2,4,8` (`make parallel CPUS=...` for others).
 - **build**: the time per route to build the table under test from the full table, from
   empty to ready for lookups, the snapshot of netipds and the `Freeze` of bart.Frozen and
   bart.LiteFrozen included.
@@ -87,8 +89,8 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
 ```
 
 `make` writes the results of each implementation into its directory, `lpm.bm`, `size.bm`,
-`build.bm` and `update.bm`, and prints one table per kind, all implementations side by
-side, compared with bart.Table in the first column, made with
+`parallel.bm`, `build.bm` and `update.bm`, and prints one table per kind, all
+implementations side by side, compared with bart.Table in the first column, made with
 [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are not
 part of the repository: they depend on the machine, measure on your own.
 

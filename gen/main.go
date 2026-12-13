@@ -171,7 +171,7 @@ var tmpls = template.Must(template.New("").Funcs(funcs).Parse(files))
 
 // fileNames are the generated files in every directory, the names of the
 // templates.
-var fileNames = []string{"setup_test.go", "lpm_test.go", "correct_test.go", "size_test.go", "build_test.go", "update_test.go"}
+var fileNames = []string{"setup_test.go", "lpm_test.go", "correct_test.go", "size_test.go", "build_test.go", "parallel_test.go", "update_test.go"}
 
 // render returns the gofmt-ed content of one generated file.
 func render(l lib, name string) ([]byte, error) {

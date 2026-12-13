@@ -1,11 +1,12 @@
 # the implementations, each in its own directory; the immutable ones have
-# no update benchmarks
+# no update benchmarks. CPUS are the GOMAXPROCS of the parallel benchmarks.
 LIBS    := bart lite frozen litefrozen netipds critbitgo kentik-patricia
 MUTABLE := bart lite netipds critbitgo kentik-patricia
+CPUS    ?= 1,2,4,8
 
-.PHONY: all dep gen size lpm build update
+.PHONY: all dep gen size lpm parallel build update
 
-all: size lpm build update
+all: size lpm parallel build update
 
 dep:
 	go mod tidy
@@ -23,6 +24,9 @@ size: $(LIBS:%=%/size.bm)
 lpm: $(LIBS:%=%/lpm.bm)
 	@go tool benchstat -ignore=pkg $^
 
+parallel: $(LIBS:%=%/parallel.bm)
+	@go tool benchstat -ignore=pkg $^
+
 build: $(LIBS:%=%/build.bm)
 	@go tool benchstat -ignore=pkg $^
 
@@ -37,6 +41,10 @@ update: $(MUTABLE:%=%/update.bm)
 # tree/trie sizes, deterministic -> -benchtime=1x
 %/size.bm:
 	cd $* && go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
+
+# read-only lookups from GOMAXPROCS goroutines on one table, cold probes
+%/parallel.bm:
+	cd $* && go test -run=XX -count=6 -cpu=$(CPUS) -bench=Parallel -timeout=60m | tee parallel.bm
 
 # build the table under test from the full table, immutable ones included
 %/build.bm:
