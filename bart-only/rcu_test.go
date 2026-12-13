@@ -46,6 +46,7 @@ func BenchmarkRCUTier1Pfxs(b *testing.B) {
 				}
 
 				var start atomic.Int64
+				b.ResetTimer() // RunParallel doesn't, the setup above isn't measured
 				b.RunParallel(func(pb *testing.PB) {
 					i := int(start.Add(1)) * 4099 // a prime, each goroutine starts elsewhere
 					hits := 0
