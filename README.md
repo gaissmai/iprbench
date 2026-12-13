@@ -22,12 +22,18 @@ of the full Internet routing table of [bgp.tools](https://bgp.tools), used with 
 permission, see [testdata](testdata/README.md). It is the same table as in the tests and
 benchmarks of bart.
 
-In comparison, the prefix lengths for the _real-world_ random test sets are equally distributed
-between /8-28 for IPv4 and /16-56 bits for IPv6 (limited to the 2000::/3 global unicast address space).
+The **Tier1Like** test sets are random prefixes distributed like the full table: the
+length is drawn with the weights of the lengths in Tier1, about 64% /24 for IPv4 and 46%
+/48 for IPv6, and the first octet of IPv4 and the first 16 bits of IPv6 with the weights of
+these blocks in Tier1; the rest of the address is random. The weights are computed from the
+Tier1 file, they follow it on a refresh. Mixed sets hold 4 parts IPv4 to 1 part IPv6, about
+the ratio in Tier1. They model the full table only partly: real prefixes cluster within the
+blocks as well, which a trie with shared nodes profits from. With 1M prefixes, bart.Table
+needs about 38 bytes per route on Tier1Like and 30 on Tier1, netipds 65 and 66.
 
-The _real-world_ **RandomPrefixes** without IP versions labeling are composed of a distribution
-of 4 parts IPv4 to 1 part IPv6 random prefixes, which is approximately the current ratio in the
-Internet backbone routers.
+The **Uniform** set, uniformly distributed lengths, /8-28 for IPv4 and /16-56 for IPv6 in
+2000::/3, and addresses spread over the whole space, unlike any real table, is a
+counter-check for the memory, and adds short and nested prefixes to the correctness tests.
 
 The probe addresses are generated independently of the implementations under test: a
 matching address is drawn uniformly from inside a random route, a missing address uniformly
@@ -60,7 +66,7 @@ On the full table, the lookups run in four modes, after the cache sweep of bart:
   for Lookup and only for matching probes: Contains and a miss have no value to depend on,
   and a dependency on the found/not-found result breaks, the CPU predicts it.
 
-On the random sets, up to 100k prefixes, the lookups run warm only.
+On the Tier1Like sets, up to 100k prefixes, the lookups run warm only.
 
 Besides:
 
@@ -70,7 +76,7 @@ Besides:
 - **build**: the time per route to build the table under test from the full table, from
   empty to ready for lookups, the snapshot of netipds and the `Freeze` of bart.Frozen and
   bart.LiteFrozen included.
-- **update**: the time per route to insert and delete the random sets, and to delete all
+- **update**: the time per route to insert and delete the Tier1Like sets, and to delete all
   routes of the full table.
 
 What only bart has is measured in [bart-only](bart-only), on the full table:

@@ -43,13 +43,13 @@ var (
 	ModeChase = Mode{Name: "chase", Probes: 1 << 20, Chase: true}
 )
 
-// The modes on the full table, for Contains and for Lookup. On the random
-// sets of up to 100k prefixes, which fit into the caches largely anyway,
-// only warm.
+// The modes on the full table, for Contains and for Lookup. On the
+// Tier1-like sets of up to 100k prefixes, which fit into the caches
+// largely anyway, only warm.
 var (
 	ModesTier1Contains = []Mode{ModeWarm, ModeCold, ModeZipf}
 	ModesTier1Lookup   = []Mode{ModeWarm, ModeCold, ModeZipf, ModeChase}
-	ModesRandom        = []Mode{ModeWarm}
+	ModesTier1Like     = []Mode{ModeWarm}
 )
 
 // ProbesFor returns the probes of kind pk for mode m: m.Probes addresses,

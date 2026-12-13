@@ -131,9 +131,9 @@ func startWriter(ptr *atomic.Pointer[bart.Table[uint32]], pool []netip.Prefix, p
 // next to parallel readers on a small table, for the race detector, and
 // checks that the readers always see a complete version.
 func TestWriterWithReaders(t *testing.T) {
-	routes := common.RandomRealWorldPrefixes4(10_000)
+	routes := common.Tier1LikePrefixes4(10_000)
 	probe := routes[0].Addr()
-	pool := common.RandomRealWorldPrefixes4(10_000 + poolSize)[10_000:]
+	pool := common.Tier1LikePrefixes4(10_000 + poolSize)[10_000:]
 
 	for _, perSec := range []int{0, 10_000} {
 		var ptr atomic.Pointer[bart.Table[uint32]]

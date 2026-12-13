@@ -18,15 +18,14 @@ import (
 	"{{.Import}}"
 {{end}})
 
-const pfxFile = "../testdata/prefixes.txt.gz"
-
 // The test sets are made on first use, not at the start of every test
 // binary: a benchmark that doesn't need a set doesn't wait for it.
 var (
-	tier1Routes   = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(pfxFile) })
-	randomRoutes  = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes(1_000_000) })
-	randomRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes4(1_000_000) })
-	randomRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.RandomRealWorldPrefixes6(1_000_000) })
+	tier1Routes      = sync.OnceValue(func() []netip.Prefix { return common.ReadFullTableShuffled(common.Tier1File) })
+	tier1LikeRoutes  = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes(1_000_000) })
+	tier1LikeRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes4(1_000_000) })
+	tier1LikeRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes6(1_000_000) })
+	uniformRoutes    = sync.OnceValue(func() []netip.Prefix { return common.UniformPrefixes(1_000_000) })
 )
 
 {{comment .Note}}func newTable(routes []netip.Prefix) {{.Type}} {
@@ -76,11 +75,11 @@ func BenchmarkContainsTier1Pfxs(b *testing.B) {
 	runContains(b, newTable(routes), routes, common.ModesTier1Contains)
 }
 
-func BenchmarkContainsRandomPfxs(b *testing.B) {
+func BenchmarkContainsTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := randomRoutes()[:k]
+		routes := tier1LikeRoutes()[:k]
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			runContains(b, newTable(routes), routes, common.ModesRandom)
+			runContains(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
 }
@@ -119,11 +118,11 @@ func BenchmarkLookupTier1Pfxs(b *testing.B) {
 	runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
 }
 
-func BenchmarkLookupRandomPfxs(b *testing.B) {
+func BenchmarkLookupTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := randomRoutes()[:k]
+		routes := tier1LikeRoutes()[:k]
 		b.Run(common.IntMap[k], func(b *testing.B) {
-			runLookup(b, newTable(routes), routes, common.ModesRandom)
+			runLookup(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
 }
@@ -140,7 +139,7 @@ import (
 // TestCorrect checks the lookups against common.LongestMatch, a linear scan.
 func TestCorrect(t *testing.T) {
 	t.Parallel()
-	pfxs := common.RandomRealWorldPrefixes(10_000)
+	pfxs := common.CorrectnessRoutes()
 	rt := newTable(pfxs)
 
 	for _, pk := range common.ProbeKinds {
@@ -191,9 +190,13 @@ func runSize(b *testing.B, routes []netip.Prefix) {
 }
 
 func BenchmarkTier1PfxSize(b *testing.B)   { runSize(b, tier1Routes()) }
-func BenchmarkRandomPfx4Size(b *testing.B) { runSize(b, randomRoutes4()) }
-func BenchmarkRandomPfx6Size(b *testing.B) { runSize(b, randomRoutes6()) }
-func BenchmarkRandomPfxSize(b *testing.B)  { runSize(b, randomRoutes()) }
+func BenchmarkTier1LikePfx4Size(b *testing.B) { runSize(b, tier1LikeRoutes4()) }
+func BenchmarkTier1LikePfx6Size(b *testing.B) { runSize(b, tier1LikeRoutes6()) }
+func BenchmarkTier1LikePfxSize(b *testing.B)  { runSize(b, tier1LikeRoutes()) }
+
+// BenchmarkUniformPfxSize is a counter-check: uniformly distributed
+// lengths and addresses, unlike a real table.
+func BenchmarkUniformPfxSize(b *testing.B) { runSize(b, uniformRoutes()) }
 {{end}}
 
 {{define "parallel_test.go"}}{{template "header"}}
@@ -292,9 +295,9 @@ import (
 	"{{.Import}}"
 {{end}})
 
-func BenchmarkInsertRandomPfxs(b *testing.B) {
+func BenchmarkInsertTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		routes := {{conv .RouteConv "common.RandomRealWorldPrefixes(k)"}}
+		routes := {{conv .RouteConv "common.Tier1LikePrefixes(k)"}}
 
 		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
@@ -309,9 +312,9 @@ func BenchmarkInsertRandomPfxs(b *testing.B) {
 	}
 }
 
-func BenchmarkDeleteRandomPfxs(b *testing.B) {
+func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		routes := {{conv .RouteConv "common.RandomRealWorldPrefixes(k)"}}
+		routes := {{conv .RouteConv "common.Tier1LikePrefixes(k)"}}
 
 		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {

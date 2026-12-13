@@ -8,9 +8,9 @@ import (
 	"local/iprbench/common"
 )
 
-func BenchmarkInsertRandomPfxs(b *testing.B) {
+func BenchmarkInsertTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		routes := common.PfxsToIPNets(common.RandomRealWorldPrefixes(k))
+		routes := common.PfxsToIPNets(common.Tier1LikePrefixes(k))
 
 		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
@@ -25,9 +25,9 @@ func BenchmarkInsertRandomPfxs(b *testing.B) {
 	}
 }
 
-func BenchmarkDeleteRandomPfxs(b *testing.B) {
+func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
-		routes := common.PfxsToIPNets(common.RandomRealWorldPrefixes(k))
+		routes := common.PfxsToIPNets(common.Tier1LikePrefixes(k))
 
 		b.Run(common.IntMap[k], func(b *testing.B) {
 			for b.Loop() {
