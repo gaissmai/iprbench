@@ -4,7 +4,8 @@ comparing benchmarks for some golang IP routing table implementations:
 ```
 	github.com/gaissmai/bart.Table
 	github.com/gaissmai/bart.Lite
-	github.com/gaissmai/bart.Fast
+	github.com/gaissmai/bart.Frozen
+	github.com/gaissmai/bart.LiteFrozen
 	github.com/aromatt/netipds
 	github.com/k-sone/critbitgo
 	github.com/kentik/patricia
@@ -39,9 +40,10 @@ same prefixes and probes.
 Two lookups are measured, each only where an implementation has it:
 
 - **Contains** reports whether any route matches an address: `Contains` of bart.Table,
-  bart.Lite and bart.Fast, `ContainedIP` of critbitgo, `Encompasses` of netipds.
+  bart.Lite, bart.Frozen and bart.LiteFrozen, `ContainedIP` of critbitgo, `Encompasses` of
+  netipds.
 - **Lookup** returns the value of the longest matching route: `Lookup` of bart.Table and
-  bart.Fast, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
+  bart.Frozen, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
   kentik/patricia.
 
 On the full table, the lookups run in three modes, after the cache sweep of bart:
@@ -57,6 +59,9 @@ On the full table, the lookups run in three modes, after the cache sweep of bart
 On the random sets, up to 100k prefixes, the lookups run warm only.
 
 Besides, the memory per route of the tables, and the time to insert and delete routes.
+bart.Frozen and bart.LiteFrozen are immutable copies of a bart.Table and a bart.Lite, made
+by `Freeze`: they have no update benchmarks, and their memory is measured without the
+table they are made from. bart.Fast is gone, it is an alias of bart.Table now.
 
 All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
 values as `interface{}`. netipds is measured as the immutable `PrefixMap`, its builder is

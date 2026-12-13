@@ -46,6 +46,16 @@ type lib struct {
 	ValWrong string // reports whether val is not the index wantIdx
 
 	CorrectImports []string
+
+	Immutable bool // no updates: no update_test.go
+}
+
+// files returns the names of the generated files of l.
+func (l lib) files() []string {
+	if l.Immutable {
+		return fileNames[:len(fileNames)-1]
+	}
+	return fileNames
 }
 
 var libs = []lib{
@@ -53,17 +63,6 @@ var libs = []lib{
 		Dir:    "bart",
 		Import: "github.com/gaissmai/bart",
 		Type:   "*bart.Table[uint32]", Empty: "new(bart.Table[uint32])",
-		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
-		Delete:   "rt.Delete(route)",
-		ProbeOne: "ip",
-		Contains: "rt.Contains(PROBE)",
-		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
-		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
-	},
-	{
-		Dir:    "fast",
-		Import: "github.com/gaissmai/bart",
-		Type:   "*bart.Fast[uint32]", Empty: "new(bart.Fast[uint32])",
 		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt",
 		Delete:   "rt.Delete(route)",
 		ProbeOne: "ip",
@@ -80,6 +79,31 @@ var libs = []lib{
 		Delete:   "rt.Delete(route)",
 		ProbeOne: "ip",
 		Contains: "rt.Contains(PROBE)",
+	},
+	{
+		Dir:    "frozen",
+		Import: "github.com/gaissmai/bart",
+		Note: "Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.\n" +
+			"The size is measured without the table it is made from.",
+		Type: "*bart.Frozen[uint32]", Empty: "new(bart.Table[uint32])",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt.Freeze()",
+		ProbeOne: "ip",
+		Contains: "rt.Contains(PROBE)",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+		Immutable: true,
+	},
+	{
+		Dir:    "litefrozen",
+		Import: "github.com/gaissmai/bart",
+		Note: "LiteFrozen is an immutable copy of a bart.Lite, made by Freeze: no\n" +
+			"updates, and no values, so there is no Lookup benchmark. The size is\n" +
+			"measured without the Lite it is made from.",
+		Type: "*bart.LiteFrozen", Empty: "new(bart.Lite)",
+		Insert: "rt.Insert(route)", Finish: "rt.Freeze()",
+		ProbeOne:  "ip",
+		Contains:  "rt.Contains(PROBE)",
+		Immutable: true,
 	},
 	{
 		Dir:    "netipds",
@@ -163,9 +187,12 @@ func render(l lib, name string) ([]byte, error) {
 func main() {
 	log.SetFlags(0)
 	for _, l := range libs {
-		for _, name := range fileNames {
+		for _, name := range l.files() {
 			src, err := render(l, name)
 			if err != nil {
+				log.Fatal(err)
+			}
+			if err := os.MkdirAll(l.Dir, 0o755); err != nil {
 				log.Fatal(err)
 			}
 			if err := os.WriteFile(filepath.Join(l.Dir, name), src, 0o644); err != nil {

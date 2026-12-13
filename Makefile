@@ -10,11 +10,13 @@ dep:
 gen:
 	go run ./gen
 
-size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm kentik-patricia/size.bm
+size: bart/size.bm lite/size.bm frozen/size.bm litefrozen/size.bm netipds/size.bm critbitgo/size.bm kentik-patricia/size.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   lite/size.bm
 	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   fast/size.bm
+	@go tool benchstat -ignore=pkg bart/size.bm   frozen/size.bm
+	@echo
+	@go tool benchstat -ignore=pkg bart/size.bm   litefrozen/size.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   netipds/size.bm
 	@echo
@@ -22,11 +24,13 @@ size: bart/size.bm lite/size.bm fast/size.bm netipds/size.bm critbitgo/size.bm k
 	@echo
 	@go tool benchstat -ignore=pkg bart/size.bm   kentik-patricia/size.bm
 
-lpm: bart/lpm.bm lite/lpm.bm fast/lpm.bm netipds/lpm.bm critbitgo/lpm.bm kentik-patricia/lpm.bm
+lpm: bart/lpm.bm lite/lpm.bm frozen/lpm.bm litefrozen/lpm.bm netipds/lpm.bm critbitgo/lpm.bm kentik-patricia/lpm.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/lpm.bm   lite/lpm.bm
 	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   fast/lpm.bm
+	@go tool benchstat -ignore=pkg bart/lpm.bm   frozen/lpm.bm
+	@echo
+	@go tool benchstat -ignore=pkg bart/lpm.bm   litefrozen/lpm.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/lpm.bm   netipds/lpm.bm
 	@echo
@@ -35,11 +39,9 @@ lpm: bart/lpm.bm lite/lpm.bm fast/lpm.bm netipds/lpm.bm critbitgo/lpm.bm kentik-
 	@go tool benchstat -ignore=pkg bart/lpm.bm   kentik-patricia/lpm.bm
 
 
-update: bart/update.bm lite/update.bm fast/update.bm netipds/update.bm critbitgo/update.bm kentik-patricia/update.bm
+update: bart/update.bm lite/update.bm netipds/update.bm critbitgo/update.bm kentik-patricia/update.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/update.bm    lite/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    fast/update.bm
 	@echo
 	@go tool benchstat -ignore=pkg bart/update.bm    netipds/update.bm
 	@echo
@@ -56,8 +58,11 @@ bart/lpm.bm:
 lite/lpm.bm:
 	cd lite &&             go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
 
-fast/lpm.bm:
-	cd fast &&             go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
+frozen/lpm.bm:
+	cd frozen &&           go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
+
+litefrozen/lpm.bm:
+	cd litefrozen &&       go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
 
 netipds/lpm.bm:
 	cd netipds &&          go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
@@ -77,8 +82,11 @@ bart/size.bm:
 lite/size.bm:
 	cd lite &&             go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
 
-fast/size.bm:
-	cd fast &&             go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
+frozen/size.bm:
+	cd frozen &&           go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
+
+litefrozen/size.bm:
+	cd litefrozen &&       go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
 
 netipds/size.bm:
 	cd netipds &&          go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
@@ -98,9 +106,6 @@ bart/update.bm:
 
 lite/update.bm:
 	cd lite &&             go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-fast/update.bm:
-	cd fast &&             go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
 
 netipds/update.bm:
 	cd netipds &&          go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm

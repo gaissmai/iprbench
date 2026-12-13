@@ -13,7 +13,7 @@ import (
 func TestUpToDate(t *testing.T) {
 	t.Parallel()
 	for _, l := range libs {
-		for _, name := range fileNames {
+		for _, name := range l.files() {
 			want, err := render(l, name)
 			if err != nil {
 				t.Fatal(err)
@@ -25,6 +25,12 @@ func TestUpToDate(t *testing.T) {
 			}
 			if !bytes.Equal(got, want) {
 				t.Errorf("%s is not up to date, run: go run ./gen", path)
+			}
+		}
+		if l.Immutable {
+			path := filepath.Join("..", l.Dir, "update_test.go")
+			if _, err := os.Stat(path); err == nil {
+				t.Errorf("%s: %s has no updates, remove the file", path, l.Dir)
 			}
 		}
 	}
