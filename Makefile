@@ -1,4 +1,9 @@
-.PHONY: all dep gen
+# the implementations, each in its own directory; the immutable ones have
+# no update benchmarks
+LIBS    := bart lite frozen litefrozen netipds critbitgo kentik-patricia
+MUTABLE := bart lite netipds critbitgo kentik-patricia
+
+.PHONY: all dep gen size lpm update
 
 all: size lpm update
 
@@ -10,109 +15,26 @@ dep:
 gen:
 	go run ./gen
 
-size: bart/size.bm lite/size.bm frozen/size.bm litefrozen/size.bm netipds/size.bm critbitgo/size.bm kentik-patricia/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   lite/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   frozen/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   litefrozen/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   netipds/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   critbitgo/size.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/size.bm   kentik-patricia/size.bm
+# one table per kind of benchmark, all implementations side by side,
+# compared with bart, the first column
+size: $(LIBS:%=%/size.bm)
+	@go tool benchstat -ignore=pkg $^
 
-lpm: bart/lpm.bm lite/lpm.bm frozen/lpm.bm litefrozen/lpm.bm netipds/lpm.bm critbitgo/lpm.bm kentik-patricia/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   lite/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   frozen/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   litefrozen/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   netipds/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   critbitgo/lpm.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/lpm.bm   kentik-patricia/lpm.bm
+lpm: $(LIBS:%=%/lpm.bm)
+	@go tool benchstat -ignore=pkg $^
 
+update: $(MUTABLE:%=%/update.bm)
+	@go tool benchstat -ignore=pkg $^
 
-update: bart/update.bm lite/update.bm netipds/update.bm critbitgo/update.bm kentik-patricia/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    lite/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    netipds/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    critbitgo/update.bm
-	@echo
-	@go tool benchstat -ignore=pkg bart/update.bm    kentik-patricia/update.bm
+# lookups: Contains and Lookup, on the full table in the modes warm, cold
+# and chase, see common.Mode
+%/lpm.bm:
+	cd $* && go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=60m | tee lpm.bm
 
-#
-# benchmarks for lpm
-#
-bart/lpm.bm:
-	cd bart &&             go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
+# tree/trie sizes, deterministic -> -benchtime=1x
+%/size.bm:
+	cd $* && go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
 
-lite/lpm.bm:
-	cd lite &&             go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-frozen/lpm.bm:
-	cd frozen &&           go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-litefrozen/lpm.bm:
-	cd litefrozen &&       go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-netipds/lpm.bm:
-	cd netipds &&          go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-critbitgo/lpm.bm:
-	cd critbitgo &&        go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-kentik-patricia/lpm.bm:
-	cd kentik-patricia &&  go test -run=XX -count=10 -cpu=1 -bench='Contains|Lookup' -timeout=25m | tee lpm.bm
-
-#
-# benchmarks for tree/trie sizes, deterministic -> -benchtime=1x
-#
-bart/size.bm:
-	cd bart &&             go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
-
-lite/size.bm:
-	cd lite &&             go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
-
-frozen/size.bm:
-	cd frozen &&           go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
-
-litefrozen/size.bm:
-	cd litefrozen &&       go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m   | tee size.bm
-
-netipds/size.bm:
-	cd netipds &&          go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
-
-critbitgo/size.bm:
-	cd critbitgo &&        go test -run=XX -count=6 -cpu=1 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
-
-kentik-patricia/size.bm:
-	cd kentik-patricia &&  go test -run=XX -cpu=1 -count=6 -bench=Size -benchtime=1x -timeout=25m | tee size.bm
-
-#
-# benchmarks for insert/delete
-#
-
-bart/update.bm:
-	cd bart &&             go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-lite/update.bm:
-	cd lite &&             go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-netipds/update.bm:
-	cd netipds &&          go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-critbitgo/update.bm:
-	cd critbitgo &&        go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
-kentik-patricia/update.bm:
-	cd kentik-patricia &&  go test -run=XX -cpu=1 -count=6 -bench='Insert|Delete' -timeout=25m | tee update.bm
-
+# insert/delete
+%/update.bm:
+	cd $* && go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
