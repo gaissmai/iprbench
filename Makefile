@@ -4,9 +4,9 @@ LIBS    := bart lite frozen litefrozen netipds critbitgo kentik-patricia
 MUTABLE := bart lite netipds critbitgo kentik-patricia
 CPUS    ?= 1,2,4,8
 
-.PHONY: all dep gen size lpm parallel build update
+.PHONY: all dep gen size lpm parallel build update bart-only
 
-all: size lpm parallel build update
+all: size lpm parallel build update bart-only
 
 dep:
 	go mod tidy
@@ -33,6 +33,10 @@ build: $(LIBS:%=%/build.bm)
 update: $(MUTABLE:%=%/update.bm)
 	@go tool benchstat -ignore=pkg $^
 
+# what only bart has: persistent updates, transactions, Freeze, RCU
+bart-only: bart-only/bart-only.bm
+	@go tool benchstat -ignore=pkg $^
+
 # lookups: Contains and Lookup, on the full table in the modes warm, cold
 # and chase, see common.Mode
 %/lpm.bm:
@@ -53,3 +57,8 @@ update: $(MUTABLE:%=%/update.bm)
 # insert/delete
 %/update.bm:
 	cd $* && go test -run=XX -count=6 -cpu=1 -bench='Insert|Delete' -timeout=25m | tee update.bm
+
+# the RCU benchmark with a writer next to the readers needs several CPUs
+bart-only/bart-only.bm:
+	cd bart-only && go test -run=XX -count=6 -cpu=1 -bench='Persist|Txn|Freeze' -timeout=60m | tee bart-only.bm
+	cd bart-only && go test -run=XX -count=6 -cpu=$(CPUS) -bench=RCU -timeout=60m | tee -a bart-only.bm
