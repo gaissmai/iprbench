@@ -36,13 +36,51 @@ func TestProbesDeterministic(t *testing.T) {
 			_ = other(10, routes)
 		}
 
-		if second := gen(1_000, routes); !slices.Equal(first, second) {
-			t.Errorf("%s: two calls with the same arguments differ", name)
+		// equal routes in another backing array: another cache key, so
+		// the probes are generated again, not taken from the cache
+		if second := gen(1_000, slices.Clone(routes)); !slices.Equal(first, second) {
+			t.Errorf("%s: equal arguments give other probes", name)
 		}
+	}
+
+	// the generators themselves, bypassing the cache
+	for _, is6 := range []bool{false, true} {
+		if !slices.Equal(matchMany(1_000, routes, is6), matchMany(1_000, routes, is6)) {
+			t.Errorf("matchMany(is6=%v): two calls differ", is6)
+		}
+		if !slices.Equal(missMany(1_000, routes, is6), missMany(1_000, routes, is6)) {
+			t.Errorf("missMany(is6=%v): two calls differ", is6)
+		}
+	}
+	base := matchMany(1_000, routes, false)
+	if !slices.Equal(zipfOf(base, 1_000), zipfOf(base, 1_000)) {
+		t.Error("zipfOf: two calls differ")
 	}
 
 	if !slices.Equal(Tier1LikePrefixes(1_000), Tier1LikePrefixes(1_000)) {
 		t.Error("Tier1LikePrefixes: two calls differ")
+	}
+}
+
+func TestProbeCache(t *testing.T) {
+	t.Parallel()
+	routes := Tier1LikePrefixes(5_000)
+	same := func(a, b []netip.Addr) bool { return len(a) > 0 && &a[0] == &b[0] }
+
+	// the same routes slice and size: the cached set itself
+	if !same(MatchManyIP4(100, routes), MatchManyIP4(100, routes)) {
+		t.Error("MatchManyIP4: the same arguments don't reuse the cached set")
+	}
+	if !same(ProbesFor(ProbeKinds[0], ModeZipf, routes), ProbesFor(ProbeKinds[0], ModeZipf, routes)) {
+		t.Error("ProbesFor zipf: the same arguments don't reuse the cached set")
+	}
+
+	// another size, another backing array of the routes: another set
+	if same(MatchManyIP4(100, routes), MatchManyIP4(200, routes)) {
+		t.Error("MatchManyIP4: another size reuses the cached set")
+	}
+	if same(MatchManyIP4(100, routes), MatchManyIP4(100, slices.Clone(routes))) {
+		t.Error("MatchManyIP4: another routes slice reuses the cached set")
 	}
 }
 
@@ -204,8 +242,9 @@ func TestZipf(t *testing.T) {
 	if len(probes) != ModeZipf.Probes {
 		t.Fatalf("%d zipf probes, want %d", len(probes), ModeZipf.Probes)
 	}
-	if !slices.Equal(probes, ProbesFor(pk, ModeZipf, routes)) {
-		t.Error("two calls differ")
+	// equal routes in another backing array: generated again
+	if !slices.Equal(probes, ProbesFor(pk, ModeZipf, slices.Clone(routes))) {
+		t.Error("equal arguments give other zipf probes")
 	}
 
 	// every probe is one of the base, and the top 1000 destinations get
