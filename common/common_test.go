@@ -179,3 +179,19 @@ func TestFullTable(t *testing.T) {
 		t.Error("ReadFullTableShuffled: not shuffled")
 	}
 }
+
+func TestModes(t *testing.T) {
+	t.Parallel()
+	for _, modes := range [][]Mode{ModesTier1Contains, ModesTier1Lookup, ModesRandom} {
+		for _, m := range modes {
+			if m.Probes&(m.Probes-1) != 0 {
+				t.Errorf("mode %s: %d probes, not a power of two", m.Name, m.Probes)
+			}
+		}
+	}
+	for _, m := range ModesTier1Contains {
+		if m.Chase {
+			t.Errorf("mode %s: chase needs a value, Contains has none", m.Name)
+		}
+	}
+}

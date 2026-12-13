@@ -21,14 +21,15 @@ import (
 type ProbeKind struct {
 	Name string
 	Fn   func(n int, routes []netip.Prefix) []netip.Addr
+	Miss bool
 }
 
 // ProbeKinds are the four kinds of probes every lookup benchmark runs.
 var ProbeKinds = []ProbeKind{
-	{"RandomMatchIP4", MatchManyIP4},
-	{"RandomMatchIP6", MatchManyIP6},
-	{"RandomMissIP4", MissManyIP4},
-	{"RandomMissIP6", MissManyIP6},
+	{"RandomMatchIP4", MatchManyIP4, false},
+	{"RandomMatchIP6", MatchManyIP6, false},
+	{"RandomMissIP4", MissManyIP4, true},
+	{"RandomMissIP6", MissManyIP6, true},
 }
 
 // LongestMatch returns the index of the longest route containing ip, a
@@ -45,23 +46,51 @@ func LongestMatch(routes []netip.Prefix, ip netip.Addr) (idx int, ok bool) {
 
 // MatchManyIP4 returns n random IPv4 addresses covered by the routes.
 func MatchManyIP4(n int, routes []netip.Prefix) []netip.Addr {
-	return matchMany(n, routes, false)
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, false}, func() []netip.Addr {
+		return matchMany(n, routes, false)
+	})
 }
 
 // MatchManyIP6 returns n random IPv6 addresses covered by the routes.
 func MatchManyIP6(n int, routes []netip.Prefix) []netip.Addr {
-	return matchMany(n, routes, true)
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, false}, func() []netip.Addr {
+		return matchMany(n, routes, true)
+	})
 }
 
 // MissManyIP4 returns n random IPv4 addresses not covered by the routes.
 func MissManyIP4(n int, routes []netip.Prefix) []netip.Addr {
-	return missMany(n, routes, false)
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, false, true}, func() []netip.Addr {
+		return missMany(n, routes, false)
+	})
 }
 
 // MissManyIP6 returns n random IPv6 addresses in 2000::/3 not covered by
 // the routes. Outside of 2000::/3 a miss is found at the root already.
 func MissManyIP6(n int, routes []netip.Prefix) []netip.Addr {
-	return missMany(n, routes, true)
+	return cachedProbes(probeKey{sliceData(routes), len(routes), n, true, true}, func() []netip.Addr {
+		return missMany(n, routes, true)
+	})
+}
+
+// The probe sets are cached per routes slice and size: the benchmarks ask
+// for the same set on every run, the cold and the chase mode share theirs,
+// and a set of 1M probes takes a moment to generate. The returned slices
+// are shared, callers must not change them, nor the routes.
+type probeKey struct {
+	routes          *netip.Prefix // first element of the routes slice
+	nRoutes, probes int
+	is6, miss       bool
+}
+
+var probeCache sync.Map
+
+func cachedProbes(key probeKey, gen func() []netip.Addr) []netip.Addr {
+	if v, ok := probeCache.Load(key); ok {
+		return v.([]netip.Addr)
+	}
+	v, _ := probeCache.LoadOrStore(key, gen())
+	return v.([]netip.Addr)
 }
 
 // matchMany picks a random route of the IP version and a random address

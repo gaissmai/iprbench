@@ -44,6 +44,18 @@ Two lookups are measured, each only where an implementation has it:
   bart.Fast, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
   kentik/patricia.
 
+On the full table, the lookups run in three modes, after the cache sweep of bart:
+
+- **warm**: 1Ki probes, independent lookups; the touched nodes stay in the caches.
+- **cold**: 1Mi probes, independent lookups, spread over the whole table; the CPU may
+  overlap their cache misses, this is the throughput.
+- **chase**: the same 1Mi probes, the index of the next probe depends on the value found
+  by the lookup, every lookup waits for the previous one; this is the latency. It runs only
+  for Lookup and only for matching probes: Contains and a miss have no value to depend on,
+  and a dependency on the found/not-found result breaks, the CPU predicts it.
+
+On the random sets, up to 100k prefixes, the lookups run warm only.
+
 Besides, the memory per route of the tables, and the time to insert and delete routes.
 
 All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
