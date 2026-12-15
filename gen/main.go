@@ -86,11 +86,11 @@ var libs = []lib{
 		Dir:    "frozen",
 		Import: "github.com/gaissmai/bart",
 		Note: "Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.\n" +
-			"The table is aggregated before, as a user of Frozen would do: only\n" +
-			"prefixes with equal values merge, with a value per route nothing does.\n" +
-			"The size is measured without the tables it is made from.",
+			"Not aggregated before, unlike litefrozen: only prefixes with equal values\n" +
+			"merge, with a value per route nothing does. The size is measured without\n" +
+			"the table it is made from.",
 		Type: "*bart.Frozen[uint32]", Empty: "new(bart.Table[uint32])",
-		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt.AggregatePersist().Freeze()",
+		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt.Freeze()",
 		ProbeOne: "ip",
 		Contains: "rt.Contains(PROBE)",
 		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
