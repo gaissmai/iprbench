@@ -76,8 +76,8 @@ Besides:
 - **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
   probes of the cold mode, run with `-cpu=1,2,4,8` (`make parallel CPUS=...` for others).
 - **build**: the time per route to build the table under test from the full table, from
-  empty to ready for lookups, the snapshot of netipds, `AggregatePersist` and `Freeze` of
-  bart.Frozen and bart.LiteFrozen and the `Freeze` of cidr.Table and cidr.Set included.
+  empty to ready for lookups, the snapshot of netipds, the `Freeze` of bart.Frozen,
+  cidr.Table and cidr.Set, and `AggregatePersist` and `Freeze` of bart.LiteFrozen included.
 - **update**: the time per route to insert and delete the Tier1Like sets, and to delete all
   routes of the full table.
 
@@ -94,12 +94,15 @@ What only bart has is measured in [bart-only](bart-only), on the full table:
 
 bart.Frozen and bart.LiteFrozen are immutable copies of a bart.Table and a bart.Lite, made
 by `Freeze`: they have no update benchmarks, and their memory is measured without the
-table they are made from. Before `Freeze`, the table is aggregated with `AggregatePersist`,
-as a user who wants the smallest frozen copy would do. For bart.LiteFrozen, which only has
-`Contains`, these are the fewest prefixes with the same answers: on Tier1 about a fifth,
-257,661 of 1,342,524, like cidr.Set merging the routes into ranges. For bart.Frozen only
-prefixes with equal values merge; with a value per route, as here, nothing does. bart.Fast
-is gone, it is an alias of bart.Table now.
+table they are made from. bart.Fast is gone, it is an alias of bart.Table now.
+
+The Lite is aggregated with `AggregatePersist` before `Freeze`, as a user who wants the
+smallest frozen copy would do. bart.LiteFrozen only has `Contains`, so the aggregated
+prefixes give the same answers: on Tier1 they are about a fifth, 257,661 of 1,342,524, as
+cidr.Set merges the routes into ranges. The bart.Table for bart.Frozen is not aggregated:
+there a prefix may only be merged with or dropped below one of equal value, else `Lookup`
+would change. Here every route has a value of its own, its index, so nothing could be
+aggregated. In a real table with few distinct values, e.g. next hops, it would gain.
 
 cidr.Table and cidr.Set of netstar-labs are immutable too, made by `Freeze` of their
 builders: no update benchmarks, the memory is measured without the builder. They store no
@@ -120,8 +123,8 @@ go1.26.0, `GOAMD64=v3`, iprbench f42f06c. Versions: bart v0.30.1-0.2026121309485
 (main before v0.31.0), netipds v0.1.11, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians
 of 10 runs for the lookups, of 6 for the rest; the full output of `make all` gives the
 confidence intervals. The numbers of one machine, measure on your own. cidr.Table and
-cidr.Set were added after this run, they are not in the tables yet, and bart.Frozen and
-bart.LiteFrozen were frozen without `AggregatePersist` in it.
+cidr.Set were added after this run, they are not in the tables yet, and bart.LiteFrozen
+was frozen without `AggregatePersist` in it.
 
 **Lookup** with value on the full table, ns per lookup, matching probes:
 
