@@ -138,14 +138,23 @@ func TestWriterWithReaders(t *testing.T) {
 
 	for _, perSec := range []int{0, 10_000} {
 		var ptr atomic.Pointer[bart.Table[uint32]]
-		ptr.Store(newTable(routes))
+		first := newTable(routes)
+		ptr.Store(first)
 		stop := startWriter(&ptr, pool, perSec)
+
+		// The limited writer publishes on a 1ms tick, the readers may be
+		// done before: they go on until they see a new version, so that
+		// reads and updates overlap, at most until the deadline.
+		deadline := time.Now().Add(5 * time.Second)
+		waiting := func() bool {
+			return perSec > 0 && ptr.Load() == first && time.Now().Before(deadline)
+		}
 
 		var bad atomic.Int64
 		done := make(chan struct{})
 		for range 4 {
 			go func() {
-				for range 20_000 {
+				for i := 0; i < 20_000 || waiting(); i++ {
 					// routes[0] is never written, every version must have it
 					if _, ok := ptr.Load().Lookup(probe); !ok {
 						bad.Add(1)
