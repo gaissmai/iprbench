@@ -38,15 +38,14 @@ func runLookup(b *testing.B, rt *Table[uint32], routes []netip.Prefix, modes []c
 	}
 }
 
-func BenchmarkLookupTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
-}
-
-func BenchmarkLookupTier1LikePfxs(b *testing.B) {
+func BenchmarkLookup(b *testing.B) {
+	b.Run("lib=kentik-patricia/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=kentik-patricia/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runLookup(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}

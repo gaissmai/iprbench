@@ -74,7 +74,7 @@ Besides:
 
 - **size**: the memory per route of the tables.
 - **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
-  probes of the cold mode, run with `-cpu=1,2,4,8` (`make parallel CPUS=...` for others).
+  probes of the cold mode, run with `-cpu=1,2,4` (`make parallel CPUS=...` for others).
 - **build**: the time per route to build the table under test from the full table, from
   empty to ready for lookups, the snapshot of netipds, the `Freeze` of bart.Frozen,
   cidr.Table and cidr.Set, and `AggregatePersist` and `Freeze` of bart.LiteFrozen included.
@@ -226,6 +226,31 @@ prints one table per kind, all implementations side by side, compared with bart.
 the first column, made with
 [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat). The `.bm` files are not
 part of the repository: they depend on the machine, measure on your own.
+
+The benchmark names are key=value pairs, e.g.
+`Lookup/lib=bart/data=tier1/ip=4/probe=match/mode=cold` or
+`Size/lib=netipds/data=tier1like/ip=6/n=100k`:
+
+| key | values |
+|---|---|
+| `lib` | the implementation, the directory |
+| `data` | `tier1`, `tier1like`, `uniform` |
+| `n` | the number of routes of a `tier1like` or `uniform` set |
+| `ip` | `4`, `6`, `all` |
+| `probe` | `match`, `miss` |
+| `mode` | `warm`, `cold`, `zipf`, `chase` |
+
+So benchstat can cut the tables with `-row`, `-col` and `-filter`; `BS` passes options to
+the tables of make:
+
+```
+  $ # the cold, zipf ... modes as rows, IPv4 hits on the full table
+  $ make lpm BS="-row /mode -filter '.name:Lookup /data:tier1 /ip:4 /probe:match'"
+
+  $ # the implementations as rows, the modes as columns
+  $ go tool benchstat -ignore .file,pkg -col /mode -row /lib \
+      -filter '.name:Contains /data:tier1 /ip:6 /probe:miss' */lpm.bm
+```
 
 The benchmarks and tests of all implementations are generated from one set of templates,
 [gen](gen/main.go): an implementation is described by a few expressions, how to insert,

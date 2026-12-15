@@ -17,7 +17,8 @@ import (
 // address ranges built from the routes. The result depends only on the
 // arguments, see the seeds in prefixes.go.
 
-// ProbeKind is a kind of probe addresses for the lookup benchmarks.
+// ProbeKind is a kind of probe addresses for the lookup benchmarks. Name
+// is part of the benchmark names, in the key=value form of benchstat.
 type ProbeKind struct {
 	Name string
 	Fn   func(n int, routes []netip.Prefix) []netip.Addr
@@ -26,10 +27,10 @@ type ProbeKind struct {
 
 // ProbeKinds are the four kinds of probes every lookup benchmark runs.
 var ProbeKinds = []ProbeKind{
-	{"RandomMatchIP4", MatchManyIP4, false},
-	{"RandomMatchIP6", MatchManyIP6, false},
-	{"RandomMissIP4", MissManyIP4, true},
-	{"RandomMissIP6", MissManyIP6, true},
+	{"ip=4/probe=match", MatchManyIP4, false},
+	{"ip=6/probe=match", MatchManyIP6, false},
+	{"ip=4/probe=miss", MissManyIP4, true},
+	{"ip=6/probe=miss", MissManyIP6, true},
 }
 
 // LongestMatch returns the index of the longest route containing ip, a

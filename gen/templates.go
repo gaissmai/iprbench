@@ -70,15 +70,14 @@ func runContains(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []comm
 	}
 }
 
-func BenchmarkContainsTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runContains(b, newTable(routes), routes, common.ModesTier1Contains)
-}
-
-func BenchmarkContainsTier1LikePfxs(b *testing.B) {
+func BenchmarkContains(b *testing.B) {
+	b.Run("lib={{.Dir}}/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runContains(b, newTable(routes), routes, common.ModesTier1Contains)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runContains(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
@@ -113,15 +112,14 @@ func runLookup(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []common
 	}
 }
 
-func BenchmarkLookupTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
-}
-
-func BenchmarkLookupTier1LikePfxs(b *testing.B) {
+func BenchmarkLookup(b *testing.B) {
+	b.Run("lib={{.Dir}}/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runLookup(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
@@ -176,9 +174,9 @@ import (
 	"{{.Import}}"
 {{end}})
 
-func runSize(b *testing.B, routes []netip.Prefix) {
+func runSize(b *testing.B, name string, routes []netip.Prefix) {
 	for _, k := range common.SizeRoutes {
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib={{.Dir}}/"+name+"/n="+common.Count(k), func(b *testing.B) {
 			var rt {{.Type}}
 			bytes := common.HeapDelta(func() { rt = newTable(routes[:k]) })
 			runtime.KeepAlive(rt)
@@ -189,14 +187,16 @@ func runSize(b *testing.B, routes []netip.Prefix) {
 	}
 }
 
-func BenchmarkTier1PfxSize(b *testing.B)   { runSize(b, tier1Routes()) }
-func BenchmarkTier1LikePfx4Size(b *testing.B) { runSize(b, tier1LikeRoutes4()) }
-func BenchmarkTier1LikePfx6Size(b *testing.B) { runSize(b, tier1LikeRoutes6()) }
-func BenchmarkTier1LikePfxSize(b *testing.B)  { runSize(b, tier1LikeRoutes()) }
-
-// BenchmarkUniformPfxSize is a counter-check: uniformly distributed
-// lengths and addresses, unlike a real table.
-func BenchmarkUniformPfxSize(b *testing.B) { runSize(b, uniformRoutes()) }
+// BenchmarkSize measures the memory per route. data=uniform is a
+// counter-check: uniformly distributed lengths and addresses, unlike a
+// real table.
+func BenchmarkSize(b *testing.B) {
+	runSize(b, "data=tier1/ip=all", tier1Routes())
+	runSize(b, "data=tier1like/ip=4", tier1LikeRoutes4())
+	runSize(b, "data=tier1like/ip=6", tier1LikeRoutes6())
+	runSize(b, "data=tier1like/ip=all", tier1LikeRoutes())
+	runSize(b, "data=uniform/ip=all", uniformRoutes())
+}
 {{end}}
 
 {{define "parallel_test.go"}}{{template "header"}}
@@ -213,11 +213,11 @@ import (
 // atomically at the end, a shared sink would be a data race.
 var parallelHits atomic.Int64
 {{if .Contains}}
-func BenchmarkParallelContainsTier1Pfxs(b *testing.B) {
+func BenchmarkParallelContains(b *testing.B) {
 	routes := tier1Routes()
 	rt := newTable(routes)
 	for _, pk := range common.ProbeKinds {
-		b.Run(pk.Name, func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1/"+pk.Name, func(b *testing.B) {
 			probes := {{conv .ProbeConv "pk.Fn(common.ModeCold.Probes, routes)"}}
 			mask := len(probes) - 1
 
@@ -238,11 +238,11 @@ func BenchmarkParallelContainsTier1Pfxs(b *testing.B) {
 	}
 }
 {{end}}{{if .Lookup}}
-func BenchmarkParallelLookupTier1Pfxs(b *testing.B) {
+func BenchmarkParallelLookup(b *testing.B) {
 	routes := tier1Routes()
 	rt := newTable(routes)
 	for _, pk := range common.ProbeKinds {
-		b.Run(pk.Name, func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1/"+pk.Name, func(b *testing.B) {
 			probes := {{conv .ProbeConv "pk.Fn(common.ModeCold.Probes, routes)"}}
 			mask := len(probes) - 1
 
@@ -275,16 +275,18 @@ import (
 	"local/iprbench/common"
 )
 
-// BenchmarkBuildTier1Pfxs builds the table under test from the full table,
-// from empty to ready for lookups: an immutable table is made from its
-// mutable form in the time. The routes are converted before.
-func BenchmarkBuildTier1Pfxs(b *testing.B) {
-	routes := {{conv .RouteConv "tier1Routes()"}}
-	for b.Loop() {
-		common.Sink = fill(routes)
-	}
-	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
-	b.ReportMetric(0, "ns/op")
+// BenchmarkBuild builds the table under test from the full table, from
+// empty to ready for lookups: an immutable table is made from its mutable
+// form in the time. The routes are converted before.
+func BenchmarkBuild(b *testing.B) {
+	b.Run("lib={{.Dir}}/data=tier1", func(b *testing.B) {
+		routes := {{conv .RouteConv "tier1Routes()"}}
+		for b.Loop() {
+			common.Sink = fill(routes)
+		}
+		b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+		b.ReportMetric(0, "ns/op")
+	})
 }
 {{end}}
 
@@ -297,11 +299,11 @@ import (
 	"{{.Import}}"
 {{end}})
 
-func BenchmarkInsertTier1LikePfxs(b *testing.B) {
+func BenchmarkInsert(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
 		routes := {{conv .RouteConv "common.Tier1LikePrefixes(k)"}}
 
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			for b.Loop() {
 				rt := {{.Empty}}
 				for {{if .UsesIndex}}i{{else}}_{{end}}, route := range routes {
@@ -314,11 +316,13 @@ func BenchmarkInsertTier1LikePfxs(b *testing.B) {
 	}
 }
 
-func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
+// BenchmarkDelete deletes all routes, in the order they were inserted;
+// data=tier1 is the full table.
+func BenchmarkDelete(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
 		routes := {{conv .RouteConv "common.Tier1LikePrefixes(k)"}}
 
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib={{.Dir}}/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			for b.Loop() {
 				b.StopTimer()
 				rt := {{.Empty}}
@@ -335,26 +339,24 @@ func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
 			b.ReportMetric(0, "ns/op")
 		})
 	}
-}
 
-// BenchmarkDeleteTier1Pfxs deletes all routes of the full table, in the
-// order they were inserted.
-func BenchmarkDeleteTier1Pfxs(b *testing.B) {
-	routes := {{conv .RouteConv "tier1Routes()"}}
-	for b.Loop() {
-		b.StopTimer()
-		rt := {{.Empty}}
-		for {{if .UsesIndex}}i{{else}}_{{end}}, route := range routes {
-			{{.Insert}}
-		}
-		b.StartTimer()
+	b.Run("lib={{.Dir}}/data=tier1", func(b *testing.B) {
+		routes := {{conv .RouteConv "tier1Routes()"}}
+		for b.Loop() {
+			b.StopTimer()
+			rt := {{.Empty}}
+			for {{if .UsesIndex}}i{{else}}_{{end}}, route := range routes {
+				{{.Insert}}
+			}
+			b.StartTimer()
 
-		for _, route := range routes {
-			{{.Delete}}
+			for _, route := range routes {
+				{{.Delete}}
+			}
 		}
-	}
-	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
-	b.ReportMetric(0, "ns/op")
+		b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+		b.ReportMetric(0, "ns/op")
+	})
 }
 {{end}}
 `

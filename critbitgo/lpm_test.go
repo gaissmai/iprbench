@@ -26,15 +26,14 @@ func runContains(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.
 	}
 }
 
-func BenchmarkContainsTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runContains(b, newTable(routes), routes, common.ModesTier1Contains)
-}
-
-func BenchmarkContainsTier1LikePfxs(b *testing.B) {
+func BenchmarkContains(b *testing.B) {
+	b.Run("lib=critbitgo/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runContains(b, newTable(routes), routes, common.ModesTier1Contains)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=critbitgo/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runContains(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}
@@ -69,15 +68,14 @@ func runLookup(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.Mo
 	}
 }
 
-func BenchmarkLookupTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
-}
-
-func BenchmarkLookupTier1LikePfxs(b *testing.B) {
+func BenchmarkLookup(b *testing.B) {
+	b.Run("lib=critbitgo/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runLookup(b, newTable(routes), routes, common.ModesTier1Lookup)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=critbitgo/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runLookup(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}

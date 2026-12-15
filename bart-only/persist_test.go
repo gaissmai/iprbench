@@ -7,15 +7,15 @@ import (
 	"local/iprbench/common"
 )
 
-// BenchmarkPersistTier1Pfxs makes a new version of the full table with one
+// BenchmarkPersist makes a new version of the full table with one
 // prefix more or less, the old version stays as it is: the cost of a
 // single update when readers must not see a change in place. op/s are
 // the updates per second, allocs/op show what each copies.
-func BenchmarkPersistTier1Pfxs(b *testing.B) {
+func BenchmarkPersist(b *testing.B) {
 	rt := tier1Table()
 	for _, v := range versions {
 		ins := newPrefixes(v.is6)
-		b.Run("op=InsertPersist/"+v.name, func(b *testing.B) {
+		b.Run("data=tier1/"+v.name+"/op=InsertPersist", func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; b.Loop(); i++ {
 				common.Sink = rt.InsertPersist(ins[i&(poolSize-1)], 0)
@@ -23,7 +23,7 @@ func BenchmarkPersistTier1Pfxs(b *testing.B) {
 		})
 
 		del := oldPrefixes(v.is6)
-		b.Run("op=DeletePersist/"+v.name, func(b *testing.B) {
+		b.Run("data=tier1/"+v.name+"/op=DeletePersist", func(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; b.Loop(); i++ {
 				common.Sink = rt.DeletePersist(del[i&(poolSize-1)])
@@ -32,16 +32,16 @@ func BenchmarkPersistTier1Pfxs(b *testing.B) {
 	}
 }
 
-// BenchmarkTxnTier1Pfxs inserts a batch of new prefixes into the full
+// BenchmarkTxn inserts a batch of new prefixes into the full
 // table, as a chain of persistent updates and as one transaction. Both
 // give a new version and leave the old one as it is; a transaction copies
 // every node at most once. The time is per update.
-func BenchmarkTxnTier1Pfxs(b *testing.B) {
+func BenchmarkTxn(b *testing.B) {
 	rt := tier1Table()
 	for _, v := range versions {
 		ins := newPrefixes(v.is6)
 		for _, batch := range []int{1, 10, 100, 1000} {
-			name := "batch=" + strconv.Itoa(batch) + "/" + v.name
+			name := "data=tier1/" + v.name + "/batch=" + strconv.Itoa(batch)
 
 			b.Run(name+"/op=persist", func(b *testing.B) {
 				b.ReportAllocs()
