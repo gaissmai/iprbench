@@ -74,7 +74,8 @@ Besides:
 
 - **size**: the memory per route of the tables.
 - **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
-  probes of the cold mode, run with `-cpu=1,2,4` (`make parallel CPUS=...` for others).
+  probes of the cold mode, run with `-cpu=1,2,4`; for others `make -B parallel CPUS=1,2,4,8`,
+  the `-B` runs them again even if `parallel.bm` files exist.
 - **build**: the time per route to build the table under test from the full table, from
   empty to ready for lookups, the snapshot of netipds, the `Freeze` of bart.Frozen,
   cidr.Table and cidr.Set, and `AggregatePersist` and `Freeze` of bart.LiteFrozen included.
