@@ -124,6 +124,33 @@ var libs = []lib{
 		CorrectImports: []string{"net/netip"},
 	},
 	{
+		Dir:    "netstar-cidr",
+		Import: "github.com/netstar-labs/cidr",
+		Note: "cidr.Table is immutable, made by TableBuilder.Freeze: no updates. It\n" +
+			"resolves the nesting into disjoint address ranges, a lookup is a binary\n" +
+			"search. It has no Contains, membership is cidr.Set, see netstar-cidr-set.\n" +
+			"The size is measured without the builder.",
+		Type: "*cidr.Table[uint32]", Empty: "cidr.NewTableBuilder[uint32]()",
+		Insert: "rt.Add(route, uint32(i))", UsesIndex: true, Finish: "rt.Freeze()",
+		ProbeOne: "ip",
+		Lookup:   "val, ok = rt.Lookup(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+		Immutable: true,
+	},
+	{
+		Dir:    "netstar-cidr-set",
+		Import: "github.com/netstar-labs/cidr",
+		Note: "cidr.Set is immutable, made by Builder.Freeze: no updates, and no\n" +
+			"values, so there is no Lookup benchmark. It merges the routes into\n" +
+			"disjoint address ranges, a lookup is a binary search. The size is\n" +
+			"measured without the builder.",
+		Type: "*cidr.Set", Empty: "cidr.NewBuilder()",
+		Insert: "rt.Add(route)", Finish: "rt.Freeze()",
+		ProbeOne:  "ip",
+		Contains:  "rt.Contains(PROBE)",
+		Immutable: true,
+	},
+	{
 		Dir: "critbitgo",
 		Note: "critbitgo takes net.IP and net.IPNet, the probes and routes are\n" +
 			"converted before the measurement. It stores values as interface{}.",
