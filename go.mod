@@ -8,6 +8,7 @@ require (
 	github.com/gaissmai/extnetip v1.3.2
 	github.com/k-sone/critbitgo v1.4.0
 	github.com/kentik/patricia v1.2.2
+	github.com/netstar-labs/cidr v0.1.9
 )
 
 require (

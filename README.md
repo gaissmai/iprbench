@@ -7,6 +7,8 @@ comparing benchmarks for some golang IP routing table implementations:
 	github.com/gaissmai/bart.Frozen
 	github.com/gaissmai/bart.LiteFrozen
 	github.com/aromatt/netipds
+	github.com/netstar-labs/cidr.Table
+	github.com/netstar-labs/cidr.Set
 	github.com/k-sone/critbitgo
 	github.com/kentik/patricia
 ```
@@ -46,11 +48,11 @@ same prefixes and probes.
 Two lookups are measured, each only where an implementation has it:
 
 - **Contains** reports whether any route matches an address: `Contains` of bart.Table,
-  bart.Lite, bart.Frozen and bart.LiteFrozen, `ContainedIP` of critbitgo, `Encompasses` of
-  netipds.
+  bart.Lite, bart.Frozen and bart.LiteFrozen, `Contains` of cidr.Set, `ContainedIP` of
+  critbitgo, `Encompasses` of netipds.
 - **Lookup** returns the value of the longest matching route: `Lookup` of bart.Table and
-  bart.Frozen, `MatchIP` of critbitgo, `ParentOf` of netipds, `FindDeepestTag` of
-  kentik/patricia.
+  bart.Frozen and cidr.Table, `MatchIP` of critbitgo, `ParentOf` of netipds,
+  `FindDeepestTag` of kentik/patricia.
 
 On the full table, the lookups run in four modes, after the cache sweep of bart:
 
@@ -74,8 +76,8 @@ Besides:
 - **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
   probes of the cold mode, run with `-cpu=1,2,4,8` (`make parallel CPUS=...` for others).
 - **build**: the time per route to build the table under test from the full table, from
-  empty to ready for lookups, the snapshot of netipds and the `Freeze` of bart.Frozen and
-  bart.LiteFrozen included.
+  empty to ready for lookups, the snapshot of netipds and the `Freeze` of bart.Frozen,
+  bart.LiteFrozen, cidr.Table and cidr.Set included.
 - **update**: the time per route to insert and delete the Tier1Like sets, and to delete all
   routes of the full table.
 
@@ -94,6 +96,13 @@ bart.Frozen and bart.LiteFrozen are immutable copies of a bart.Table and a bart.
 by `Freeze`: they have no update benchmarks, and their memory is measured without the
 table they are made from. bart.Fast is gone, it is an alias of bart.Table now.
 
+cidr.Table and cidr.Set of netstar-labs are immutable too, made by `Freeze` of their
+builders: no update benchmarks, the memory is measured without the builder. They store no
+trie, but sorted address ranges, a lookup is a binary search. cidr.Table resolves the
+nesting into disjoint ranges with the value of the longest match, it has only `Lookup`;
+cidr.Set merges the routes into the ranges they cover, it has only `Contains`. They are in
+the directories netstar-cidr and netstar-cidr-set.
+
 All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
 values as `interface{}`. netipds is measured as the immutable `PrefixMap`, its builder is
 dropped before the memory is measured. critbitgo takes `net.IP` and `net.IPNet`, netipds
@@ -105,7 +114,8 @@ Measured on 2026-12-13, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 Mi
 go1.26.0, `GOAMD64=v3`, iprbench f42f06c. Versions: bart v0.30.1-0.20261213094852-666508f81332
 (main before v0.31.0), netipds v0.1.11, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians
 of 10 runs for the lookups, of 6 for the rest; the full output of `make all` gives the
-confidence intervals. The numbers of one machine, measure on your own.
+confidence intervals. The numbers of one machine, measure on your own. cidr.Table and
+cidr.Set were added after this run, they are not in the tables yet.
 
 **Lookup** with value on the full table, ns per lookup, matching probes:
 
