@@ -148,6 +148,12 @@ confidence intervals. The numbers of one machine, measure on your own.
 | critbitgo | 115.4 | 115.5 | 115.5 |
 | kentik/patricia | 132.7 | 132.7 | 132.7 |
 
+For small tables bart.Frozen and bart.LiteFrozen need more memory per route than this
+table suggests, at 10,000 routes even more than bart.Table: from 1,024 prefixes of an IP
+version on, they hold a direct pointing over the first 16 bits, a fixed 512 KiB per IP
+version. Up to some 50,000 prefixes that is the larger part of the frozen table, at 1M
+routes about 5%. It makes the lookups faster at every size.
+
 **Build and update**, ns per route: build of the full table, delete of all its routes, and
 insert of 200k Tier1Like routes:
 
