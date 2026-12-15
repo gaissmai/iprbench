@@ -10,9 +10,9 @@ import (
 	"local/iprbench/common"
 )
 
-func runSize(b *testing.B, routes []netip.Prefix) {
+func runSize(b *testing.B, name string, routes []netip.Prefix) {
 	for _, k := range common.SizeRoutes {
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=kentik-patricia/"+name+"/n="+common.Count(k), func(b *testing.B) {
 			var rt *Table[uint32]
 			bytes := common.HeapDelta(func() { rt = newTable(routes[:k]) })
 			runtime.KeepAlive(rt)
@@ -23,11 +23,13 @@ func runSize(b *testing.B, routes []netip.Prefix) {
 	}
 }
 
-func BenchmarkTier1PfxSize(b *testing.B)      { runSize(b, tier1Routes()) }
-func BenchmarkTier1LikePfx4Size(b *testing.B) { runSize(b, tier1LikeRoutes4()) }
-func BenchmarkTier1LikePfx6Size(b *testing.B) { runSize(b, tier1LikeRoutes6()) }
-func BenchmarkTier1LikePfxSize(b *testing.B)  { runSize(b, tier1LikeRoutes()) }
-
-// BenchmarkUniformPfxSize is a counter-check: uniformly distributed
-// lengths and addresses, unlike a real table.
-func BenchmarkUniformPfxSize(b *testing.B) { runSize(b, uniformRoutes()) }
+// BenchmarkSize measures the memory per route. data=uniform is a
+// counter-check: uniformly distributed lengths and addresses, unlike a
+// real table.
+func BenchmarkSize(b *testing.B) {
+	runSize(b, "data=tier1/ip=all", tier1Routes())
+	runSize(b, "data=tier1like/ip=4", tier1LikeRoutes4())
+	runSize(b, "data=tier1like/ip=6", tier1LikeRoutes6())
+	runSize(b, "data=tier1like/ip=all", tier1LikeRoutes())
+	runSize(b, "data=uniform/ip=all", uniformRoutes())
+}

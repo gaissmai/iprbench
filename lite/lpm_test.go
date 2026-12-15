@@ -28,15 +28,14 @@ func runContains(b *testing.B, rt *bart.Lite, routes []netip.Prefix, modes []com
 	}
 }
 
-func BenchmarkContainsTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	runContains(b, newTable(routes), routes, common.ModesTier1Contains)
-}
-
-func BenchmarkContainsTier1LikePfxs(b *testing.B) {
+func BenchmarkContains(b *testing.B) {
+	b.Run("lib=lite/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		runContains(b, newTable(routes), routes, common.ModesTier1Contains)
+	})
 	for _, k := range []int{1_000, 10_000, 100_000} {
-		routes := tier1LikeRoutes()[:k]
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=lite/data=tier1like/n="+common.Count(k), func(b *testing.B) {
+			routes := tier1LikeRoutes()[:k]
 			runContains(b, newTable(routes), routes, common.ModesTier1Like)
 		})
 	}

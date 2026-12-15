@@ -8,14 +8,16 @@ import (
 	"local/iprbench/common"
 )
 
-// BenchmarkBuildTier1Pfxs builds the table under test from the full table,
-// from empty to ready for lookups: an immutable table is made from its
-// mutable form in the time. The routes are converted before.
-func BenchmarkBuildTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	for b.Loop() {
-		common.Sink = fill(routes)
-	}
-	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
-	b.ReportMetric(0, "ns/op")
+// BenchmarkBuild builds the table under test from the full table, from
+// empty to ready for lookups: an immutable table is made from its mutable
+// form in the time. The routes are converted before.
+func BenchmarkBuild(b *testing.B) {
+	b.Run("lib=netipds/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		for b.Loop() {
+			common.Sink = fill(routes)
+		}
+		b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+		b.ReportMetric(0, "ns/op")
+	})
 }

@@ -68,8 +68,9 @@ func oldPrefixes(is6 bool) []netip.Prefix {
 	panic("not enough prefixes")
 }
 
-// versions are the IP versions of the update benchmarks.
+// versions are the IP versions of the update benchmarks, name is part of
+// the benchmark names.
 var versions = []struct {
 	name string
 	is6  bool
-}{{"IP4", false}, {"IP6", true}}
+}{{"ip=4", false}, {"ip=6", true}}

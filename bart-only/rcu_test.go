@@ -13,7 +13,7 @@ import (
 
 var rcuHits atomic.Int64
 
-// BenchmarkRCUTier1Pfxs looks up the full table from GOMAXPROCS goroutines
+// BenchmarkRCU looks up the full table from GOMAXPROCS goroutines
 // through an atomic pointer, loaded for every lookup, as in akvorado,
 // nebula or Tailscale. A writer goroutine meanwhile publishes new versions
 // made with InsertPersist and DeletePersist:
@@ -25,7 +25,7 @@ var rcuHits atomic.Int64
 // The writer shares the CPUs with the readers, run with -cpu=2,4,...;
 // updates/s is what it managed. The readers pay for the copied paths that
 // replace nodes in their caches, and for the garbage collector.
-func BenchmarkRCUTier1Pfxs(b *testing.B) {
+func BenchmarkRCU(b *testing.B) {
 	routes := tier1Routes()
 	pool := newPrefixes(false)
 
@@ -38,7 +38,7 @@ func BenchmarkRCUTier1Pfxs(b *testing.B) {
 			name   string
 			perSec int // < 0: no writer, 0: no limit
 		}{{"off", -1}, {"10k", 10_000}, {"max", 0}} {
-			b.Run(pk.Name+"/writer="+w.name, func(b *testing.B) {
+			b.Run("data=tier1/"+pk.Name+"/writer="+w.name, func(b *testing.B) {
 				ptr.Store(tier1Table())
 				var stop func() int
 				if w.perSec >= 0 {

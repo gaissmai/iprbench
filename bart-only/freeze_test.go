@@ -8,12 +8,12 @@ import (
 	"github.com/gaissmai/bart"
 )
 
-// BenchmarkFreezeTier1Pfxs makes the immutable copy of the full table, the
-// part of the build of Frozen and LiteFrozen that comes after the inserts.
-func BenchmarkFreezeTier1Pfxs(b *testing.B) {
+// BenchmarkFreeze makes the immutable copy of the full table, the part of
+// the build of Frozen and LiteFrozen that comes after the inserts.
+func BenchmarkFreeze(b *testing.B) {
 	routes := tier1Routes()
 
-	b.Run("impl=Table", func(b *testing.B) {
+	b.Run("impl=Table/data=tier1", func(b *testing.B) {
 		rt := tier1Table()
 		for b.Loop() {
 			common.Sink = rt.Freeze()
@@ -21,7 +21,7 @@ func BenchmarkFreezeTier1Pfxs(b *testing.B) {
 		perRoute(b, len(routes))
 	})
 
-	b.Run("impl=Lite", func(b *testing.B) {
+	b.Run("impl=Lite/data=tier1", func(b *testing.B) {
 		lt := new(bart.Lite)
 		for _, route := range routes {
 			lt.Insert(route)

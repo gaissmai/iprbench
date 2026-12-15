@@ -4,27 +4,20 @@ import (
 	"net"
 	"net/netip"
 	"runtime"
+	"strconv"
 )
 
 var Sink any
 
-var IntMap = map[int]string{
-	1:         "1",
-	2:         "2",
-	5:         "5",
-	10:        "10",
-	20:        "20",
-	50:        "50",
-	100:       "100",
-	500:       "500",
-	1_000:     "1_000",
-	10_000:    "10_000",
-	50_000:    "50_000",
-	100_000:   "100_000",
-	200_000:   "200_000",
-	500_000:   "500_000",
-	1_000_000: "1_000_000",
-	2_000_000: "2_000_000",
+// Count formats a number of routes for the benchmark names: 1k, 10k, 1M.
+func Count(k int) string {
+	switch {
+	case k >= 1_000_000 && k%1_000_000 == 0:
+		return strconv.Itoa(k/1_000_000) + "M"
+	case k >= 1_000 && k%1_000 == 0:
+		return strconv.Itoa(k/1_000) + "k"
+	}
+	return strconv.Itoa(k)
 }
 
 // SizeRoutes are the table sizes of the size benchmarks.

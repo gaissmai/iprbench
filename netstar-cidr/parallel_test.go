@@ -15,11 +15,11 @@ import (
 // atomically at the end, a shared sink would be a data race.
 var parallelHits atomic.Int64
 
-func BenchmarkParallelLookupTier1Pfxs(b *testing.B) {
+func BenchmarkParallelLookup(b *testing.B) {
 	routes := tier1Routes()
 	rt := newTable(routes)
 	for _, pk := range common.ProbeKinds {
-		b.Run(pk.Name, func(b *testing.B) {
+		b.Run("lib=netstar-cidr/data=tier1/"+pk.Name, func(b *testing.B) {
 			probes := pk.Fn(common.ModeCold.Probes, routes)
 			mask := len(probes) - 1
 

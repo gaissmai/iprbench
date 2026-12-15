@@ -10,11 +10,11 @@ import (
 	"github.com/gaissmai/bart"
 )
 
-func BenchmarkInsertTier1LikePfxs(b *testing.B) {
+func BenchmarkInsert(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
 		routes := common.Tier1LikePrefixes(k)
 
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=bart/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			for b.Loop() {
 				rt := new(bart.Table[uint32])
 				for i, route := range routes {
@@ -27,11 +27,13 @@ func BenchmarkInsertTier1LikePfxs(b *testing.B) {
 	}
 }
 
-func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
+// BenchmarkDelete deletes all routes, in the order they were inserted;
+// data=tier1 is the full table.
+func BenchmarkDelete(b *testing.B) {
 	for _, k := range []int{1_000, 10_000, 100_000, 200_000} {
 		routes := common.Tier1LikePrefixes(k)
 
-		b.Run(common.IntMap[k], func(b *testing.B) {
+		b.Run("lib=bart/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			for b.Loop() {
 				b.StopTimer()
 				rt := new(bart.Table[uint32])
@@ -48,24 +50,22 @@ func BenchmarkDeleteTier1LikePfxs(b *testing.B) {
 			b.ReportMetric(0, "ns/op")
 		})
 	}
-}
 
-// BenchmarkDeleteTier1Pfxs deletes all routes of the full table, in the
-// order they were inserted.
-func BenchmarkDeleteTier1Pfxs(b *testing.B) {
-	routes := tier1Routes()
-	for b.Loop() {
-		b.StopTimer()
-		rt := new(bart.Table[uint32])
-		for i, route := range routes {
-			rt.Insert(route, uint32(i))
-		}
-		b.StartTimer()
+	b.Run("lib=bart/data=tier1", func(b *testing.B) {
+		routes := tier1Routes()
+		for b.Loop() {
+			b.StopTimer()
+			rt := new(bart.Table[uint32])
+			for i, route := range routes {
+				rt.Insert(route, uint32(i))
+			}
+			b.StartTimer()
 
-		for _, route := range routes {
-			rt.Delete(route)
+			for _, route := range routes {
+				rt.Delete(route)
+			}
 		}
-	}
-	b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
-	b.ReportMetric(0, "ns/op")
+		b.ReportMetric(float64(b.Elapsed())/float64(len(routes))/float64(b.N), "ns/route")
+		b.ReportMetric(0, "ns/op")
+	})
 }
