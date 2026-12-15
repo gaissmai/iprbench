@@ -99,6 +99,92 @@ values as `interface{}`. netipds is measured as the immutable `PrefixMap`, its b
 dropped before the memory is measured. critbitgo takes `net.IP` and `net.IPNet`, netipds
 looks up `/32` and `/128` prefixes: the probes are converted before the measurement.
 
+## results
+
+Measured on 2026-12-13, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
+go1.26.0, `GOAMD64=v3`, iprbench f42f06c. Versions: bart v0.30.1-0.20261213094852-666508f81332
+(main before v0.31.0), netipds v0.1.11, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians
+of 10 runs for the lookups, of 6 for the rest; the full output of `make all` gives the
+confidence intervals. The numbers of one machine, measure on your own.
+
+**Lookup** with value on the full table, ns per lookup, matching probes:
+
+| IPv4 | warm | cold | zipf | chase |
+|---|---:|---:|---:|---:|
+| bart.Table | 13.1 | 35.7 | 24.6 | 78.8 |
+| bart.Frozen | 8.4 | 23.2 | 19.2 | 50.4 |
+| netipds | 94.5 | 360.1 | 155.4 | 366.8 |
+| kentik/patricia | 317.3 | 857.8 | 349.0 | 894.6 |
+| critbitgo | 330.4 | 972.8 | 379.6 | 997.6 |
+
+| IPv6 | warm | cold | zipf | chase |
+|---|---:|---:|---:|---:|
+| bart.Table | 27.5 | 60.1 | 47.0 | 102.6 |
+| bart.Frozen | 18.0 | 42.9 | 34.0 | 68.6 |
+| netipds | 105.3 | 201.4 | 127.6 | 198.0 |
+| kentik/patricia | 278.1 | 470.2 | 274.1 | 455.5 |
+| critbitgo | 343.0 | 632.9 | 348.1 | 819.7 |
+
+**Contains** on the full table, ns per lookup, matching probes:
+
+| | IPv4 warm | IPv4 cold | IPv4 zipf | IPv6 warm | IPv6 cold | IPv6 zipf |
+|---|---:|---:|---:|---:|---:|---:|
+| bart.Table | 8.2 | 18.7 | 15.9 | 15.3 | 37.5 | 31.7 |
+| bart.Lite | 8.7 | 19.8 | 17.1 | 16.0 | 37.9 | 33.8 |
+| bart.Frozen | 5.7 | 16.8 | 14.6 | 12.9 | 28.9 | 26.4 |
+| bart.LiteFrozen | 5.8 | 16.7 | 14.4 | 12.1 | 28.5 | 24.9 |
+| netipds | 45.7 | 214.6 | 110.0 | 44.1 | 115.0 | 81.8 |
+| critbitgo | 292.3 | 937.9 | 355.3 | 286.4 | 607.5 | 290.1 |
+
+**Memory**, bytes per route, 1M routes:
+
+| | Tier1 | Tier1Like | Uniform |
+|---|---:|---:|---:|
+| bart.Table | 30.5 | 38.2 | 40.5 |
+| bart.Lite | 25.6 | 32.7 | 34.0 |
+| bart.Frozen | 14.5 | 21.3 | 27.5 |
+| bart.LiteFrozen | 10.5 | 16.6 | 21.9 |
+| netipds | 65.9 | 64.7 | 53.9 |
+| critbitgo | 115.4 | 115.5 | 115.5 |
+| kentik/patricia | 132.7 | 132.7 | 132.7 |
+
+**Build and update**, ns per route: build of the full table, delete of all its routes, and
+insert of 200k Tier1Like routes:
+
+| | build Tier1 | delete Tier1 | insert 200k |
+|---|---:|---:|---:|
+| bart.Table | 160 | 128 | 158 |
+| bart.Lite | 131 | 112 | 144 |
+| bart.Frozen | 180 | | |
+| bart.LiteFrozen | 137 | | |
+| netipds | 812 | 592 | 304 |
+| critbitgo | 1228 | 609 | 419 |
+| kentik/patricia | 773 | 1119 | 391 |
+
+**What only bart has**, on the full table:
+
+- a persistent insert takes about 5.3 µs for IPv4 and 2.9 µs for IPv6, 10 and 5 KiB per
+  update; in a transaction of 1000 inserts 1.6 µs and 0.6 µs per update, at a quarter and
+  a seventh of the memory.
+- `Freeze` takes about 30 ns per route, of Table and of Lite.
+- lookups through an atomic pointer on 4 CPUs take 9.5 ns for IPv4 without a writer,
+  10.4 ns with 10,000 persistent updates per second and 34.5 ns with a writer at full
+  speed, about 140,000 updates per second.
+
+Some observations, with the caveat of one machine:
+
+- On the full table, bart.Table looks up IPv4 about 5 to 10 times faster than netipds and
+  11 to 27 times faster than kentik/patricia and critbitgo, depending on the mode;
+  bart.Frozen takes up to a third less time again. For IPv6 the gap to netipds is smaller,
+  2 to 4 times.
+- With skewed traffic (zipf) the gap narrows: the binary tries gain most when the hot
+  destinations come back and their long paths stay in the caches.
+- The cold lookups of bart overlap their few cache misses, chase is about twice as slow as
+  cold. For netipds, kentik/patricia and critbitgo cold and chase are about the same: their
+  lookups are long chains of dependent loads.
+- The parallel lookups scale with the 4 CPUs of the machine for all implementations, the
+  runs with 8 goroutines gain nothing more.
+
 ## make your own benchmarks
 
 ```
@@ -122,8 +208,6 @@ delete and look up. The generated code calls the methods directly, no interfaces
 function values and no generics in the measurement. After a change, run `make gen`; a test
 fails if a generated file is out of date.
 
-The results of the former measurements are removed, they were made with probes that
-favored some implementations. New numbers will follow after the rework of the suite.
 
 ## Credit
 
