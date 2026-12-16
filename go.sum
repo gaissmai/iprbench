@@ -4,8 +4,8 @@ github.com/aromatt/netipds v0.1.11 h1:xGcsk+aTrI3d8At3MxG2M1PLwV/oQpp/YHQOP3mjKt
 github.com/aromatt/netipds v0.1.11/go.mod h1:Rq4KFqDYJVRuAVipg9ST0010moDH7/TORcs6m0UgBcM=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/gaissmai/bart v0.31.0 h1:uT90Duh5z1BD/AxmElkcPwFVjabrAw+4b6kZ6yjnkmk=
-github.com/gaissmai/bart v0.31.0/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
+github.com/gaissmai/bart v0.31.1 h1:uzBfVbfgp1jDR9jGN7Wt9W4+PENYEUCxolPAdf+9YqA=
+github.com/gaissmai/bart v0.31.1/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
 github.com/gaissmai/extnetip v1.3.2 h1:lNjdWx0pT6hXSfp4lc6jG1WPne0/PS2T8kRPYw26NsM=
 github.com/gaissmai/extnetip v1.3.2/go.mod h1:PepswGWH0GJ4XSdiY7bY2EaEPpCQs7OaYcySeW525fg=
 github.com/k-sone/critbitgo v1.4.0 h1:l71cTyBGeh6X5ATh6Fibgw3+rtNT80BA0uNNWgkPrbE=
