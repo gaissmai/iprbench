@@ -230,15 +230,18 @@ Some observations, with the caveat of one machine:
   IPv6 the gap to netipds is smaller, 2 to 3.5 times.
 - bart.Frozen gains little warm, where both tries stay in the caches, but a quarter to
   two fifths out of them: zipf, cold and chase. It saves memory accesses, not branches.
-- cidr.Table and cidr.Set, a binary search over sorted ranges, need the least memory,
-  above all on small tables, but take 20 dependent steps on a full table: 2 to 4 times
+- cidr.Table and cidr.Set are a binary search over sorted ranges. cidr.Set needs the
+  least memory of all; cidr.Table the least on small tables, on Tier1 it needs 18.7 bytes
+  per route, bart.Frozen 14.5. On a full table they take 20 dependent steps: 2 to 4 times
   slower than bart.Table warm and cold. With warm in a fixed order, as before, cidr.Table looked
   up IPv4 in 12.7 ns and was as fast as bart.Table: the branch predictor had learned the
   1Ki lookups, see [what is measured](#what-is-measured).
 - bart.LiteFrozen, aggregated before `Freeze`, answers `Contains` for IPv4 in about 10 ns
   in every mode, with 5.5 bytes per route on Tier1.
-- zipf lies between warm and cold for all of them: the hot destinations come back and
-  their paths stay in the caches.
+- zipf mostly lies between warm and cold: the hot destinations come back and their paths
+  stay in the caches. For cidr.Table zipf is even faster than warm, for bart.Frozen about
+  the same: the hottest destinations come back often enough for the branch predictor to
+  learn their paths.
 - The cold lookups of bart overlap their few cache misses, chase is about twice as slow as
   cold. For netipds, kentik/patricia and critbitgo cold and chase are about the same: their
   lookups are long chains of dependent loads.
