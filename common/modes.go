@@ -1,6 +1,7 @@
 package common
 
 import (
+	"math/bits"
 	"math/rand/v2"
 	"net/netip"
 )
@@ -10,7 +11,8 @@ import (
 // the lookups over the whole table, and a chain of dependent lookups
 // measures the latency instead of the throughput.
 //
-//	warm:  1Ki probes, independent lookups, the nodes stay in the caches
+//	warm:  1Ki probes, independent lookups, the nodes stay in the caches;
+//	       the next probe is drawn at random for every lookup, see below
 //	cold:  1Mi probes, independent lookups, the CPU overlaps their cache
 //	       misses (throughput)
 //	chase: the same 1Mi probes, the index of the next probe depends on
@@ -23,6 +25,15 @@ import (
 //	       warm and cold: the hot paths stay in the caches, the long tail
 //	       doesn't
 //
+// warm draws the next of its 1Ki probes for every lookup with an LCG, in
+// registers, without memory that would push the table out of the caches.
+// In a fixed order the branch predictor learns the 1Ki lookups by heart
+// and the CPU runs ahead along the predicted paths: a binary search over
+// 1M ranges took 18 ns so, 124 ns in a random order of the same 1Ki
+// probes, 80 ns without branches in either order (AMD EPYC 9275F). Real
+// traffic has hot destinations, but no sequence that repeats.
+// cold, zipf and chase run through 1Mi probes in order, too many to learn.
+//
 // The chase depends on the value, not on ok: inside a lookup, ok is a
 // constant on each path, the CPU predicts the branch and knows ok before
 // the loads arrive, the chain would not wait. The values are route
@@ -30,14 +41,22 @@ import (
 // chase runs only for Lookup, not for Contains, and only for the matching
 // probes: a miss returns the zero value, a constant again.
 type Mode struct {
-	Name   string
-	Probes int // a power of two
-	Chase  bool
-	Zipf   bool
+	Name    string
+	Probes  int // a power of two
+	Chase   bool
+	Zipf    bool
+	Shuffle bool // draw the next probe at random, see above
 }
 
+// Shift is the shift of the LCG of a shuffled mode: x>>Shift is a random
+// index below Probes, from the high bits, the good ones of an LCG.
+func (m Mode) Shift() uint { return uint(33 - bits.Len(uint(m.Probes))) }
+
+// LCG is the step of the generator of a shuffled mode, Numerical Recipes.
+func LCG(x uint32) uint32 { return x*1664525 + 1013904223 }
+
 var (
-	ModeWarm  = Mode{Name: "warm", Probes: 1 << 10}
+	ModeWarm  = Mode{Name: "warm", Probes: 1 << 10, Shuffle: true}
 	ModeCold  = Mode{Name: "cold", Probes: 1 << 20}
 	ModeZipf  = Mode{Name: "zipf", Probes: 1 << 20, Zipf: true}
 	ModeChase = Mode{Name: "chase", Probes: 1 << 20, Chase: true}

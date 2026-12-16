@@ -58,7 +58,10 @@ Two lookups are measured, each only where an implementation has it:
 
 On the full table, the lookups run in four modes, after the cache sweep of bart:
 
-- **warm**: 1Ki probes, independent lookups; the touched nodes stay in the caches.
+- **warm**: 1Ki probes, independent lookups; the touched nodes stay in the caches. The
+  next probe is drawn at random for every lookup: in a fixed order the branch predictor
+  learns the 1Ki lookups by heart and the CPU runs ahead along the predicted paths, see
+  below.
 - **cold**: 1Mi probes, independent lookups, spread over the whole table; the CPU may
   overlap their cache misses, this is the throughput.
 - **zipf**: 1Mi probes drawn from the probes of cold with a Zipf distribution, s = 1.1: few
@@ -71,6 +74,21 @@ On the full table, the lookups run in four modes, after the cache sweep of bart:
   and a dependency on the found/not-found result breaks, the CPU predicts it.
 
 On the Tier1Like sets, up to 100k prefixes, the lookups run warm only.
+
+Why warm draws its probes at random: a binary search over 1M sorted ranges, 20 dependent
+loads, with the same 1Ki probes in the caches, on an AMD EPYC 9275F:
+
+| | fixed order | random order |
+|---|---:|---:|
+| with branches | 18 ns | 124 ns |
+| without branches | 85 ns | 80 ns |
+
+Without branches the CPU can't run ahead, 80 ns is the price of 20 dependent loads. With
+branches and a fixed order it learns the sequence and overlaps the loads; in a random order
+it mispredicts about every second step. Real traffic has hot destinations, but no sequence
+of lookups that repeats, so warm measured the branch predictor more than the table, above
+all for code with many data-dependent branches. cold, zipf and chase run through 1Mi probes
+in order, too many to learn.
 
 Besides:
 
@@ -126,8 +144,8 @@ go1.26.0, `GOAMD64=v3`, iprbench f42f06c. Versions: bart v0.30.1-0.2026121309485
 (main before v0.31.0), netipds v0.1.11, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians
 of 10 runs for the lookups, of 6 for the rest; the full output of `make all` gives the
 confidence intervals. The numbers of one machine, measure on your own. cidr.Table and
-cidr.Set were added after this run, they are not in the tables yet, and bart.LiteFrozen
-was frozen without `AggregatePersist` in it.
+cidr.Set were added after this run, they are not in the tables yet, bart.LiteFrozen was
+frozen without `AggregatePersist` in it, and warm ran its probes in a fixed order.
 
 **Lookup** with value on the full table, ns per lookup, matching probes:
 

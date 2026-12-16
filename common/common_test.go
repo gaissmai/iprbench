@@ -328,3 +328,25 @@ func TestTier1LikePrefixes(t *testing.T) {
 		t.Errorf("Tier1LikePrefixes6: %.1f%% /48, want about 46%%", 100*share)
 	}
 }
+
+// TestShuffle checks that the LCG of a shuffled mode draws indexes below
+// Probes, every one of them, without a short period.
+func TestShuffle(t *testing.T) {
+	for _, m := range []Mode{ModeWarm, {Name: "big", Probes: 1 << 20, Shuffle: true}} {
+		seen := make([]int, m.Probes)
+		shift, x := m.Shift(), uint32(1)
+		for range 16 * m.Probes {
+			x = LCG(x)
+			i := x >> shift
+			if int(i) >= m.Probes {
+				t.Fatalf("%s: index %d >= %d", m.Name, i, m.Probes)
+			}
+			seen[i]++
+		}
+		for i, n := range seen {
+			if n == 0 || n > 64 {
+				t.Fatalf("%s: index %d drawn %d times in %d draws", m.Name, i, n, 16*m.Probes)
+			}
+		}
+	}
+}

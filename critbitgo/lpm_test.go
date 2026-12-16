@@ -17,8 +17,16 @@ func runContains(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.
 				mask := m.Probes - 1
 
 				ok := false
-				for i := 0; b.Loop(); i++ {
-					ok = rt.Contains(probes[i&mask])
+				if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						ok = rt.Contains(probes[x>>shift])
+					}
+				} else {
+					for i := 0; b.Loop(); i++ {
+						ok = rt.Contains(probes[i&mask])
+					}
 				}
 				common.Sink = ok
 			})
@@ -56,6 +64,12 @@ func runLookup(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.Mo
 					for b.Loop() {
 						val, ok = rt.Lookup(probes[k])
 						k = (k + 1 + int(val.(uint32)>>31)) & mask
+					}
+				} else if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						val, ok = rt.Lookup(probes[x>>shift])
 					}
 				} else {
 					for i := 0; b.Loop(); i++ {
