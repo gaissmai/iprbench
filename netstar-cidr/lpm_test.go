@@ -29,6 +29,12 @@ func runLookup(b *testing.B, rt *cidr.Table[uint32], routes []netip.Prefix, mode
 						val, ok = rt.Lookup(probes[k])
 						k = (k + 1 + int(val>>31)) & mask
 					}
+				} else if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						val, ok = rt.Lookup(probes[x>>shift])
+					}
 				} else {
 					for i := 0; b.Loop(); i++ {
 						val, ok = rt.Lookup(probes[i&mask])

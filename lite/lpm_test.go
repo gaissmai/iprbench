@@ -19,8 +19,16 @@ func runContains(b *testing.B, rt *bart.Lite, routes []netip.Prefix, modes []com
 				mask := m.Probes - 1
 
 				ok := false
-				for i := 0; b.Loop(); i++ {
-					ok = rt.Contains(probes[i&mask])
+				if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						ok = rt.Contains(probes[x>>shift])
+					}
+				} else {
+					for i := 0; b.Loop(); i++ {
+						ok = rt.Contains(probes[i&mask])
+					}
 				}
 				common.Sink = ok
 			})

@@ -19,8 +19,16 @@ func runContains(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Pre
 				mask := m.Probes - 1
 
 				ok := false
-				for i := 0; b.Loop(); i++ {
-					ok = rt.Encompasses(probes[i&mask])
+				if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						ok = rt.Encompasses(probes[x>>shift])
+					}
+				} else {
+					for i := 0; b.Loop(); i++ {
+						ok = rt.Encompasses(probes[i&mask])
+					}
 				}
 				common.Sink = ok
 			})
@@ -58,6 +66,12 @@ func runLookup(b *testing.B, rt *netipds.PrefixMap[uint32], routes []netip.Prefi
 					for b.Loop() {
 						_, val, ok = rt.ParentOf(probes[k])
 						k = (k + 1 + int(val>>31)) & mask
+					}
+				} else if m.Shuffle {
+					shift, x := m.Shift(), uint32(1)
+					for b.Loop() {
+						x = common.LCG(x)
+						_, val, ok = rt.ParentOf(probes[x>>shift])
 					}
 				} else {
 					for i := 0; b.Loop(); i++ {
