@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/aromatt/netipds v0.1.11
-	github.com/gaissmai/bart v0.31.0
+	github.com/gaissmai/bart v0.31.1
 	github.com/gaissmai/extnetip v1.3.2
 	github.com/k-sone/critbitgo v1.4.0
 	github.com/kentik/patricia v1.2.2
