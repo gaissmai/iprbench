@@ -139,8 +139,9 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
 
 Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
 go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
-order. Versions: bart v0.31.0, netipds v0.1.11, netstar-labs/cidr v0.1.9, critbitgo
-v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest;
+order, bart.Frozen, bart.LiteFrozen and bart-only again on aa5375c with bart v0.31.1,
+which changed only the frozen tables. Versions: bart v0.31.0 and v0.31.1, netipds v0.1.11,
+netstar-labs/cidr v0.1.9, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest;
 `make all` gives the confidence intervals. The numbers of one machine, measure on your own.
 
 **Lookup** with value on the full table, ns per lookup, matching probes:
@@ -148,7 +149,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | IPv4 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | bart.Table | 19.3 | 37.6 | 25.6 | 79.9 |
-| bart.Frozen | **18.5** | **23.1** | **18.8** | **51.3** |
+| bart.Frozen | **13.7** | **19.3** | **15.2** | **47.6** |
 | cidr.Table | 78.9 | 113.2 | 67.5 | 136.1 |
 | netipds | 107.0 | 361.8 | 147.9 | 364.7 |
 | kentik/patricia | 277.7 | 926.0 | 370.3 | 941.2 |
@@ -157,7 +158,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | IPv6 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | bart.Table | 39.0 | 59.6 | 46.1 | 98.5 |
-| bart.Frozen | **34.1** | **41.7** | **33.5** | **66.6** |
+| bart.Frozen | **28.3** | **35.7** | **29.0** | **63.6** |
 | cidr.Table | 98.2 | 129.4 | 81.2 | 129.2 |
 | netipds | 115.8 | 207.3 | 129.3 | 195.9 |
 | kentik/patricia | 231.6 | 465.1 | 260.5 | 503.8 |
@@ -169,8 +170,8 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 |---|---:|---:|---:|---:|---:|---:|
 | bart.Table | 14.4 | 18.9 | 16.1 | 27.3 | 37.0 | 32.2 |
 | bart.Lite | 14.5 | 18.6 | 15.7 | 27.8 | 36.7 | 31.8 |
-| bart.Frozen | 15.1 | 16.8 | 14.5 | 25.8 | 28.3 | 25.4 |
-| bart.LiteFrozen | **10.6** | **10.6** | **10.2** | **21.6** | **23.2** | **22.1** |
+| bart.Frozen | 10.8 | 13.0 | 11.0 | 26.3 | 29.9 | 25.9 |
+| bart.LiteFrozen | **10.4** | **10.3** | **10.0** | **21.4** | **22.9** | **22.0** |
 | cidr.Set | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
 | netipds | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | critbitgo | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
@@ -203,8 +204,8 @@ insert of 200k Tier1Like routes:
 |---|---:|---:|---:|
 | bart.Table | 161 | 130 | 162 |
 | bart.Lite | **127** | **110** | **147** |
-| bart.Frozen | 186 | | |
-| bart.LiteFrozen | 174 | | |
+| bart.Frozen | 179 | | |
+| bart.LiteFrozen | 173 | | |
 | cidr.Table | 634 | | |
 | cidr.Set | 326 | | |
 | netipds | 828 | 568 | 309 |
@@ -217,8 +218,8 @@ insert of 200k Tier1Like routes:
   update; in a transaction of 1000 inserts 1.6 µs and 0.6 µs per update, at a quarter and
   a seventh of the memory.
 - `Freeze` takes about 30 ns per route, of Table and of Lite.
-- lookups through an atomic pointer on 4 CPUs take 9.2 ns for IPv4 without a writer,
-  11.2 ns with 10,000 persistent updates per second and 35.5 ns with a writer at full
+- lookups through an atomic pointer on 4 CPUs take 10.3 ns for IPv4 without a writer,
+  11.2 ns with 10,000 persistent updates per second and 31.9 ns with a writer at full
   speed, about 140,000 updates per second.
 
 Some observations, with the caveat of one machine:
@@ -226,8 +227,10 @@ Some observations, with the caveat of one machine:
 - On the full table, bart.Table looks up IPv4 about 5 to 10 times faster than netipds and
   12 to 27 times faster than kentik/patricia and critbitgo, depending on the mode. For
   IPv6 the gap to netipds is smaller, 2 to 3.5 times.
-- bart.Frozen gains little warm, where both tries stay in the caches, but a quarter to
-  two fifths out of them: zipf, cold and chase. It saves memory accesses, not branches.
+- bart.Frozen is a quarter to a third faster than bart.Table warm, where both tries stay
+  in the caches, and 35 to 50% faster out of them: zipf, cold and chase. Since bart
+  v0.31.1 its lookup has no branch per level on whether a node holds a match; with
+  v0.31.0 it gained little warm.
 - cidr.Table and cidr.Set are a binary search over sorted ranges. cidr.Set needs the
   least memory of all; cidr.Table the least on small tables, on Tier1 it needs 18.7 bytes
   per route, bart.Frozen 14.5. On a full table they take 20 dependent steps: 2 to 4 times
@@ -237,9 +240,8 @@ Some observations, with the caveat of one machine:
 - bart.LiteFrozen, aggregated before `Freeze`, answers `Contains` for IPv4 in about 10 ns
   in every mode, with 5.5 bytes per route on Tier1.
 - zipf mostly lies between warm and cold: the hot destinations come back and their paths
-  stay in the caches. For cidr.Table zipf is even faster than warm, for bart.Frozen about
-  the same: the hottest destinations come back often enough for the branch predictor to
-  learn their paths.
+  stay in the caches. For cidr.Table zipf is even faster than warm: the hottest
+  destinations come back often enough for the branch predictor to learn their paths.
 - The cold lookups of bart overlap their few cache misses, chase is about twice as slow as
   cold. For netipds, kentik/patricia and critbitgo cold and chase are about the same: their
   lookups are long chains of dependent loads.
