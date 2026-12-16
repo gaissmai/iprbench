@@ -148,7 +148,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | IPv4 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | bart.Table | 19.3 | 37.6 | 25.6 | 79.9 |
-| bart.Frozen | 18.5 | 23.1 | 18.8 | 51.3 |
+| bart.Frozen | **18.5** | **23.1** | **18.8** | **51.3** |
 | cidr.Table | 78.9 | 113.2 | 67.5 | 136.1 |
 | netipds | 107.0 | 361.8 | 147.9 | 364.7 |
 | kentik/patricia | 277.7 | 926.0 | 370.3 | 941.2 |
@@ -157,7 +157,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | IPv6 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | bart.Table | 39.0 | 59.6 | 46.1 | 98.5 |
-| bart.Frozen | 34.1 | 41.7 | 33.5 | 66.6 |
+| bart.Frozen | **34.1** | **41.7** | **33.5** | **66.6** |
 | cidr.Table | 98.2 | 129.4 | 81.2 | 129.2 |
 | netipds | 115.8 | 207.3 | 129.3 | 195.9 |
 | kentik/patricia | 231.6 | 465.1 | 260.5 | 503.8 |
@@ -170,7 +170,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | bart.Table | 14.4 | 18.9 | 16.1 | 27.3 | 37.0 | 32.2 |
 | bart.Lite | 14.5 | 18.6 | 15.7 | 27.8 | 36.7 | 31.8 |
 | bart.Frozen | 15.1 | 16.8 | 14.5 | 25.8 | 28.3 | 25.4 |
-| bart.LiteFrozen | 10.6 | 10.6 | 10.2 | 21.6 | 23.2 | 22.1 |
+| bart.LiteFrozen | **10.6** | **10.6** | **10.2** | **21.6** | **23.2** | **22.1** |
 | cidr.Set | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
 | netipds | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | critbitgo | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
@@ -184,7 +184,7 @@ v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
 | bart.Frozen | 14.5 | 21.3 | 27.5 | 152.4 | 56.0 |
 | bart.LiteFrozen | 5.5 | 12.0 | 2.5 | 144.2 | 47.4 |
 | cidr.Table | 18.7 | 23.8 | 21.9 | 25.4 | 25.3 |
-| cidr.Set | 3.5 | 7.9 | 1.9 | 13.1 | 12.0 |
+| cidr.Set | **3.5** | **7.9** | **1.9** | **13.1** | **12.0** |
 | netipds | 65.9 | 64.7 | 53.9 | 70.2 | 69.0 |
 | critbitgo | 115.4 | 115.5 | 115.5 | 115.3 | 115.4 |
 | kentik/patricia | 132.7 | 132.7 | 132.7 | 122.2 | 165.9 |
@@ -202,7 +202,7 @@ insert of 200k Tier1Like routes:
 | | build Tier1 | delete Tier1 | insert 200k |
 |---|---:|---:|---:|
 | bart.Table | 161 | 130 | 162 |
-| bart.Lite | 127 | 110 | 147 |
+| bart.Lite | **127** | **110** | **147** |
 | bart.Frozen | 186 | | |
 | bart.LiteFrozen | 174 | | |
 | cidr.Table | 634 | | |
