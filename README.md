@@ -114,18 +114,19 @@ On the full table, time and memory per update:
 
 With the caveat of one machine:
 
-- **`bart.Table` vs. `cidr.Table`, the closest:** `Lookup` for IPv4 1.7 to 4 times
-  faster, for IPv6 1.3 to 2.5 times; the gap is smallest in chase. `cidr.Table` is a
+- **`bart.Frozen` vs. `cidr.Table`, both immutable:** `Lookup` for IPv4 3 to 6 times
+  faster, for IPv6 2 to 3.7 times, the gap is smallest in chase; 14.5 instead of 18.7
+  bytes per route on Tier1, built in less than a third of the time. `cidr.Table` is a
   binary search over sorted ranges, 20 dependent steps on the full table.
+- **`bart.LiteFrozen` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 4 to 6 times
+  faster, about 10 ns in every mode, for IPv6 2 to 3 times, built in half the time;
+  `cidr.Set` needs less memory, 3.5 instead of 5.5 bytes per route on Tier1, the least
+  of all.
 - **`bart.Table` vs. the others:** for IPv4 5 to 10 times faster than netipds and 12 to
   27 times faster than kentik/patricia and critbitgo; for IPv6 2 to 3.5 times faster than
   netipds.
 - **`bart.Frozen` vs. `bart.Table`:** about a third faster warm, 36 to 53% out of the
   caches: zipf, cold and chase.
-- **`bart.LiteFrozen`:** `Contains` for IPv4 in about 10 ns in every mode, 5.5 bytes per
-  route on Tier1.
-- **memory:** `cidr.Set` needs the least of all, 3.5 bytes per route on Tier1; of the
-  tables with values `bart.Frozen` with 14.5, then `cidr.Table` with 18.7.
 - **cold vs. chase:** bart overlaps its few cache misses, chase is about twice as slow as
   cold; for netipds, kentik/patricia and critbitgo, long chains of dependent loads, the
   two are about the same.
