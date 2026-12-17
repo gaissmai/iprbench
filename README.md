@@ -143,18 +143,18 @@ looks up `/32` and `/128` prefixes: the probes are converted before the measurem
 
 Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
 go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
-order, `bart.Frozen`, `bart.LiteFrozen` and bart-only again on aa5375c with bart v0.31.1,
-which changed only the frozen tables. Versions: bart v0.31.0 and v0.31.1, netipds v0.1.11,
-netstar-labs/cidr v0.1.9, critbitgo v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for
-the lookups, of 6 for the rest; `make all` gives the confidence intervals. The numbers of
-one machine, measure on your own.
+order, `bart.Frozen` and `bart.LiteFrozen` again on 2026-12-17 on 7c55973 with bart
+v0.31.2, bart-only with v0.31.1; both releases changed only the frozen tables. Versions:
+bart v0.31.0, v0.31.1 and v0.31.2, netipds v0.1.11, netstar-labs/cidr v0.1.9, critbitgo v1.4.0,
+kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest; `make all`
+gives the confidence intervals. The numbers of one machine, measure on your own.
 
 **`Lookup`** with value on the full table, ns per lookup, matching probes:
 
 | IPv4 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | `bart.Table` | 19.3 | 37.6 | 25.6 | 79.9 |
-| `bart.Frozen` | **13.7** | **19.3** | **15.2** | **47.6** |
+| `bart.Frozen` | **12.9** | **17.7** | **14.1** | **47.0** |
 | `cidr.Table` | 78.9 | 113.2 | 67.5 | 136.1 |
 | netipds | 107.0 | 361.8 | 147.9 | 364.7 |
 | kentik/patricia | 277.7 | 926.0 | 370.3 | 941.2 |
@@ -163,7 +163,7 @@ one machine, measure on your own.
 | IPv6 | warm | cold | zipf | chase |
 |---|---:|---:|---:|---:|
 | `bart.Table` | 39.0 | 59.6 | 46.1 | 98.5 |
-| `bart.Frozen` | **28.3** | **35.7** | **29.0** | **63.6** |
+| `bart.Frozen` | **27.3** | **34.6** | **28.3** | **63.4** |
 | `cidr.Table` | 98.2 | 129.4 | 81.2 | 129.2 |
 | netipds | 115.8 | 207.3 | 129.3 | 195.9 |
 | kentik/patricia | 231.6 | 465.1 | 260.5 | 503.8 |
@@ -175,8 +175,8 @@ one machine, measure on your own.
 |---|---:|---:|---:|---:|---:|---:|
 | `bart.Table` | 14.4 | 18.9 | 16.1 | 27.3 | 37.0 | 32.2 |
 | `bart.Lite` | 14.5 | 18.6 | 15.7 | 27.8 | 36.7 | 31.8 |
-| `bart.Frozen` | 10.8 | 13.0 | 11.0 | 26.3 | 29.9 | 25.9 |
-| `bart.LiteFrozen` | **10.4** | **10.3** | **10.0** | **21.4** | **22.9** | **22.0** |
+| `bart.Frozen` | 10.8 | 13.1 | 10.7 | 25.7 | 29.7 | 25.0 |
+| `bart.LiteFrozen` | **10.0** | **9.9** | **9.8** | **21.0** | **22.6** | **21.7** |
 | `cidr.Set` | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
 | netipds | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | critbitgo | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
@@ -209,8 +209,8 @@ insert of 200k Tier1Like routes:
 |---|---:|---:|---:|
 | `bart.Table` | 161 | 130 | 162 |
 | `bart.Lite` | **127** | **110** | **147** |
-| `bart.Frozen` | 179 | | |
-| `bart.LiteFrozen` | 173 | | |
+| `bart.Frozen` | 176 | | |
+| `bart.LiteFrozen` | 172 | | |
 | `cidr.Table` | 634 | | |
 | `cidr.Set` | 326 | | |
 | netipds | 828 | 568 | 309 |
@@ -232,10 +232,10 @@ Some observations, with the caveat of one machine:
 - On the full table, `bart.Table` looks up IPv4 about 5 to 10 times faster than netipds
   and 12 to 27 times faster than kentik/patricia and critbitgo, depending on the mode. For
   IPv6 the gap to netipds is smaller, 2 to 3.5 times.
-- `bart.Frozen` is a quarter to a third faster than `bart.Table` warm, where both tries
-  stay in the caches, and 35 to 50% faster out of them: zipf, cold and chase. Since bart
-  v0.31.1 its lookup has no branch per level on whether a node holds a match; with v0.31.0
-  it gained little warm.
+- `bart.Frozen` is about a third faster than `bart.Table` warm, where both tries stay in
+  the caches, and 36 to 53% faster out of them: zipf, cold and chase. Since bart
+  v0.31.1 its lookup has no branch per level on whether a node holds a match, since
+  v0.31.2 a node is one array element of 112 bytes; with v0.31.0 it gained little warm.
 - `cidr.Table` and `cidr.Set` are a binary search over sorted ranges. `cidr.Set` needs the
   least memory of all; `cidr.Table` the least on small tables, on Tier1 it needs 18.7
   bytes per route, `bart.Frozen` 14.5. On a full table they take 20 dependent steps: 2 to
