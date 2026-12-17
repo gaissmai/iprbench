@@ -1,153 +1,28 @@
 # iprbench
-comparing benchmarks for some golang IP routing table implementations:
 
-```
-	github.com/gaissmai/bart.Table
-	github.com/gaissmai/bart.Lite
-	github.com/gaissmai/bart.Frozen
-	github.com/gaissmai/bart.LiteFrozen
-	github.com/aromatt/netipds
-	github.com/netstar-labs/cidr.Table
-	github.com/netstar-labs/cidr.Set
-	github.com/k-sone/critbitgo
-	github.com/kentik/patricia
-```
+Benchmarks of IP routing table implementations in Go, on the full Internet table:
+
+| | structure | `Lookup`, longest match with value | `Contains`, any match | updates |
+|---|---|---|---|---|
+| [`bart.Table`](https://github.com/gaissmai/bart) | multibit trie | `Lookup` | `Contains` | yes, also persistent and in transactions |
+| `bart.Lite` | the same trie, without values | | `Contains` | yes |
+| `bart.Frozen` | immutable flat copy of a `bart.Table`, by `Freeze` | `Lookup` | `Contains` | no |
+| `bart.LiteFrozen` | immutable flat copy of an aggregated `bart.Lite` | | `Contains` | no |
+| [netipds](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | no, made by a builder |
+| [`cidr.Table`](https://github.com/netstar-labs/cidr) | disjoint sorted ranges, binary search | `Lookup` | | no, made by a builder |
+| `cidr.Set` | merged sorted ranges, binary search | | `Contains` | no, made by a builder |
+| [critbitgo](https://github.com/k-sone/critbitgo) | crit-bit tree | `MatchIP` | `ContainedIP` | yes |
+| [kentik/patricia](https://github.com/kentik/patricia) | Patricia tree | `FindDeepestTag` | | yes |
 
 `github.com/Asphaltt/lpmtrie` was removed: it returns wrong results. When a prefix is
 inserted after a more specific one inside it, e.g. 61.0.0.0/9 after 61.105.178.0/24,
 lookups find the shorter prefix only for addresses at its start, 61.124.26.168 is a miss.
 
-## test data
-
-The **Tier1** prefix test records, 1,079,475 IPv4 and 263,049 IPv6 routes, are a snapshot
-of the full Internet routing table of [bgp.tools](https://bgp.tools), used with their
-permission, see [testdata](testdata/README.md). It is the same table as in the tests and
-benchmarks of bart.
-
-The **Tier1Like** test sets are random prefixes distributed like the full table: the
-length is drawn with the weights of the lengths in Tier1, about 64% /24 for IPv4 and 46%
-/48 for IPv6, and the first octet of IPv4 and the first 16 bits of IPv6 with the weights of
-these blocks in Tier1; the rest of the address is random. The weights are computed from the
-Tier1 file, they follow it on a refresh. Mixed sets hold 4 parts IPv4 to 1 part IPv6, about
-the ratio in Tier1. They model the full table only partly: real prefixes cluster within the
-blocks as well, which a trie with shared nodes profits from. With 1M prefixes, `bart.Table`
-needs about 38 bytes per route on Tier1Like and 30 on Tier1, netipds 65 and 66.
-
-The **Uniform** set, uniformly distributed lengths, /8-28 for IPv4 and /16-56 for IPv6 in
-2000::/3, and addresses spread over the whole space, unlike any real table, is a
-counter-check for the memory, and adds short and nested prefixes to the correctness tests.
-
-The probe addresses are generated independently of the implementations under test: a
-matching address is drawn uniformly from inside a random route, a missing address uniformly
-from the address space (IPv6: 2000::/3) and checked against the coverage of the routes. All
-test sets are generated with fixed seeds, so every run, and every implementation, gets the
-same prefixes and probes.
-
-## what is measured
-
-Two lookups are measured, each only where an implementation has it:
-
-- **`Contains`** reports whether any route matches an address: `Contains` of `bart.Table`,
-  `bart.Lite`, `bart.Frozen` and `bart.LiteFrozen`, `Contains` of `cidr.Set`,
-  `ContainedIP` of critbitgo, `Encompasses` of netipds.
-- **`Lookup`** returns the value of the longest matching route: `Lookup` of `bart.Table`
-  and `bart.Frozen` and `cidr.Table`, `MatchIP` of critbitgo, `ParentOf` of netipds,
-  `FindDeepestTag` of kentik/patricia.
-
-On the full table, the lookups run in four modes, after the cache sweep of bart:
-
-- **warm**: 1Ki probes, independent lookups; the touched nodes stay in the caches. The
-  next probe is drawn at random for every lookup: in a fixed order the branch predictor
-  learns the 1Ki lookups by heart and the CPU runs ahead along the predicted paths, see
-  below.
-- **cold**: 1Mi probes, independent lookups, spread over the whole table; the CPU may
-  overlap their cache misses, this is the throughput.
-- **zipf**: 1Mi probes drawn from the probes of cold with a Zipf distribution, s = 1.1:
-  few destinations get most of the lookups, as in real traffic; the top 100 get about
-  half, the top 1000 about 70%. Independent lookups, between warm and cold: the hot paths
-  stay in the caches, the long tail doesn't.
-- **chase**: the same 1Mi probes, the index of the next probe depends on the value found
-  by the lookup, every lookup waits for the previous one; this is the latency. It runs
-  only for `Lookup` and only for matching probes: `Contains` and a miss have no value to
-  depend on, and a dependency on the found/not-found result breaks, the CPU predicts it.
-
-On the Tier1Like sets, up to 100k prefixes, the lookups run warm only.
-
-Why warm draws its probes at random: a binary search over 1M sorted ranges, 20 dependent
-loads, with the same 1Ki probes in the caches, on an AMD EPYC 9275F:
-
-| | fixed order | random order |
-|---|---:|---:|
-| with branches | 18 ns | 124 ns |
-| without branches | 85 ns | 80 ns |
-
-Without branches the CPU can't run ahead, 80 ns is the price of 20 dependent loads. With
-branches and a fixed order it learns the sequence and overlaps the loads; in a random order
-it mispredicts about every second step. Real traffic has hot destinations, but no sequence
-of lookups that repeats, so warm measured the branch predictor more than the table, above
-all for code with many data-dependent branches. cold, zipf and chase run through 1Mi probes
-in order, too many to learn.
-
-Besides:
-
-- **size**: the memory per route of the tables.
-- **parallel**: read-only lookups from GOMAXPROCS goroutines on one shared table, with the
-  probes of the cold mode, run with `-cpu=1,2,4`; for others
-  `make -B parallel CPUS=1,2,4,8`, the `-B` runs them again even if `parallel.bm` files
-  exist.
-- **build**: the time per route to build the table under test from the full table, from
-  empty to ready for lookups, the snapshot of netipds, the `Freeze` of `bart.Frozen`,
-  `cidr.Table` and `cidr.Set`, and `AggregatePersist` and `Freeze` of `bart.LiteFrozen`
-  included.
-- **update**: the time per route to insert and delete the Tier1Like sets, and to delete
-  all routes of the full table.
-
-What only bart has is measured in [bart-only](bart-only), on the full table:
-
-- **persist**: a new version with one prefix more or less, `InsertPersist` and
-  `DeletePersist`; the old version stays as it is.
-- **txn**: batches of 1 to 1000 inserts, as a chain of persistent updates and as one
-  transaction, the time per update.
-- **freeze**: `Freeze` of `bart.Table` and `bart.Lite`, the time per route.
-- **rcu**: lookups from GOMAXPROCS goroutines through an atomic pointer, without a writer,
-  with a writer publishing up to 10,000 persistent updates per second, and with one
-  publishing as many as it manages.
-
-`bart.Frozen` and `bart.LiteFrozen` are immutable copies of a `bart.Table` and a
-`bart.Lite`, made by `Freeze`: they have no update benchmarks, and their memory is
-measured without the table they are made from. `bart.Fast` is gone, it is an alias of
-`bart.Table` now.
-
-The `bart.Lite` is aggregated with `AggregatePersist` before `Freeze`, as a user who wants
-the smallest frozen copy would do. `bart.LiteFrozen` only has `Contains`, so the
-aggregated prefixes give the same answers: on Tier1 they are about a fifth, 257,661 of
-1,342,524, as `cidr.Set` merges the routes into ranges. The `bart.Table` for `bart.Frozen`
-is not aggregated: there a prefix may only be merged with or dropped below one of equal
-value, else `Lookup` would change. Here every route has a value of its own, its index, so
-nothing could be aggregated. In a real table with few distinct values, e.g. next hops, it
-would gain.
-
-`cidr.Table` and `cidr.Set` of netstar-labs are immutable too, made by `Freeze` of their
-builders: no update benchmarks, the memory is measured without the builder. They store no
-trie, but sorted address ranges, a lookup is a binary search. `cidr.Table` resolves the
-nesting into disjoint ranges with the value of the longest match, it has only `Lookup`;
-`cidr.Set` merges the routes into the ranges they cover, it has only `Contains`. They are
-in the directories netstar-cidr and netstar-cidr-set.
-
-All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
-values as `interface{}`. netipds is measured as the immutable `PrefixMap`, its builder is
-dropped before the memory is measured. critbitgo takes `net.IP` and `net.IPNet`, netipds
-looks up `/32` and `/128` prefixes: the probes are converted before the measurement.
-
 ## results
 
-Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
-go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
-order, `bart.Frozen` and `bart.LiteFrozen` again on 2026-12-17 on 7c55973 with bart
-v0.31.2, bart-only with v0.31.1; both releases changed only the frozen tables. Versions:
-bart v0.31.0, v0.31.1 and v0.31.2, netipds v0.1.11, netstar-labs/cidr v0.1.9, critbitgo v1.4.0,
-kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest; `make all`
-gives the confidence intervals. The numbers of one machine, measure on your own.
+AMD EPYC 9275F, 4 vCPUs, go1.26.0, `GOAMD64=v4`, medians; Tier1 is the full table, the
+modes warm, cold, zipf and chase are explained in [how it is measured](#how-it-is-measured).
+The numbers of one machine, measure on your own.
 
 **`Lookup`** with value on the full table, ns per lookup, matching probes:
 
@@ -217,40 +92,149 @@ insert of 200k Tier1Like routes:
 | critbitgo | 1259 | 623 | 400 |
 | kentik/patricia | 766 | 1048 | 400 |
 
-**What only bart has**, on the full table:
+**What only bart has**, on the full table, time and memory per update:
 
-- a persistent insert takes about 5.5 µs for IPv4 and 2.9 µs for IPv6, 10 and 5 KiB per
-  update; in a transaction of 1000 inserts 1.6 µs and 0.6 µs per update, at a quarter and
-  a seventh of the memory.
-- `Freeze` takes about 30 ns per route, of Table and of Lite.
-- lookups through an atomic pointer on 4 CPUs take 10.3 ns for IPv4 without a writer,
-  11.2 ns with 10,000 persistent updates per second and 31.9 ns with a writer at full
-  speed, about 140,000 updates per second.
+| | IPv4 | IPv6 |
+|---|---:|---:|
+| persistent insert, in a chain of 1000 | 5.5 µs, 10.2 KiB | 3.0 µs, 5.3 KiB |
+| the same 1000 inserts in one transaction | 1.6 µs, 2.3 KiB | 0.6 µs, 0.75 KiB |
 
-Some observations, with the caveat of one machine:
+| lookups through an atomic pointer, 4 CPUs, ns per lookup | IPv4 | IPv6 |
+|---|---:|---:|
+| no writer | 10.3 | 15.7 |
+| a writer with 10,000 persistent updates per second | 11.2 | 15.5 |
+| a writer at full speed | 31.9 | 29.7 |
+| updates per second at full speed | about 140,000 | about 165,000 |
 
-- On the full table, `bart.Table` looks up IPv4 about 5 to 10 times faster than netipds
-  and 12 to 27 times faster than kentik/patricia and critbitgo, depending on the mode. For
-  IPv6 the gap to netipds is smaller, 2 to 3.5 times.
-- `bart.Frozen` is about a third faster than `bart.Table` warm, where both tries stay in
-  the caches, and 36 to 53% faster out of them: zipf, cold and chase. Since bart
-  v0.31.1 its lookup has no branch per level on whether a node holds a match, since
-  v0.31.2 a node is one array element of 112 bytes; with v0.31.0 it gained little warm.
-- `cidr.Table` and `cidr.Set` are a binary search over sorted ranges. `cidr.Set` needs the
-  least memory of all; `cidr.Table` the least on small tables, on Tier1 it needs 18.7
-  bytes per route, `bart.Frozen` 14.5. On a full table they take 20 dependent steps: 2 to
-  4 times slower than `bart.Table` warm and cold. With warm in a fixed order, as before,
-  `cidr.Table` looked up IPv4 in 12.7 ns and was as fast as `bart.Table`: the branch
-  predictor had learned the 1Ki lookups, see [what is measured](#what-is-measured).
-- `bart.LiteFrozen`, aggregated before `Freeze`, answers `Contains` for IPv4 in about
-  10 ns in every mode, with 5.5 bytes per route on Tier1.
-- zipf mostly lies between warm and cold: the hot destinations come back and their paths
-  stay in the caches. For `cidr.Table` zipf is even faster than warm: the hottest
-  destinations come back often enough for the branch predictor to learn their paths.
-- The cold lookups of bart overlap their few cache misses, chase is about twice as slow as
-  cold. For netipds, kentik/patricia and critbitgo cold and chase are about the same:
-  their lookups are long chains of dependent loads.
-- The parallel lookups scale with the 4 CPUs of the machine for all implementations.
+`Freeze` of the full table takes 33 ns per route for a `bart.Table`, 31 ns for a
+`bart.Lite`.
+
+**In short**, with the caveat of one machine:
+
+- **`bart.Table` vs. the others:** for IPv4 5 to 10 times faster than netipds and 12 to
+  27 times faster than kentik/patricia and critbitgo; for IPv6 2 to 3.5 times faster than
+  netipds.
+- **`bart.Frozen` vs. `bart.Table`:** about a third faster warm, 36 to 53% out of the
+  caches: zipf, cold and chase.
+- **`bart.LiteFrozen`:** `Contains` for IPv4 in about 10 ns in every mode, 5.5 bytes per
+  route on Tier1.
+- **`cidr.Table` and `cidr.Set`:** 20 dependent steps of a binary search, 2 to 4 times
+  slower than `bart.Table` warm and cold. `cidr.Set` needs the least memory of all.
+- **cold vs. chase:** bart overlaps its few cache misses, chase is about twice as slow as
+  cold; for netipds, kentik/patricia and critbitgo, long chains of dependent loads, the
+  two are about the same.
+- **parallel:** the lookups of all implementations scale with the 4 CPUs.
+
+## how it is measured
+
+Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
+go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
+order, `bart.Frozen` and `bart.LiteFrozen` again on 2026-12-17 on 7c55973 with bart
+v0.31.2, bart-only on aa5375c with v0.31.1; both releases changed only the frozen tables.
+Versions: bart v0.31.0, v0.31.1 and v0.31.2, netipds v0.1.11, netstar-labs/cidr v0.1.9,
+critbitgo v1.4.0, kentik/patricia v1.2.2. Medians of 10 runs for the lookups, of 6 for the
+rest; `make all` gives the confidence intervals.
+
+### test data
+
+The **Tier1** prefix test records, 1,079,475 IPv4 and 263,049 IPv6 routes, are a snapshot
+of the full Internet routing table of [bgp.tools](https://bgp.tools), used with their
+permission, see [testdata](testdata/README.md). It is the same table as in the tests and
+benchmarks of bart.
+
+The **Tier1Like** test sets are random prefixes distributed like the full table: the
+length is drawn with the weights of the lengths in Tier1, about 64% /24 for IPv4 and 46%
+/48 for IPv6, and the first octet of IPv4 and the first 16 bits of IPv6 with the weights of
+these blocks in Tier1; the rest of the address is random. The weights are computed from the
+Tier1 file, they follow it on a refresh. Mixed sets hold 4 parts IPv4 to 1 part IPv6, about
+the ratio in Tier1. They model the full table only partly: real prefixes cluster within the
+blocks as well, which a trie with shared nodes profits from. With 1M prefixes, `bart.Table`
+needs about 38 bytes per route on Tier1Like and 30 on Tier1, netipds 65 and 66.
+
+The **Uniform** set, uniformly distributed lengths, /8-28 for IPv4 and /16-56 for IPv6 in
+2000::/3, and addresses spread over the whole space, unlike any real table, is a
+counter-check for the memory, and adds short and nested prefixes to the correctness tests.
+
+The probe addresses are generated independently of the implementations under test: a
+matching address is drawn uniformly from inside a random route, a missing address uniformly
+from the address space (IPv6: 2000::/3) and checked against the coverage of the routes. All
+test sets are generated with fixed seeds, so every run, and every implementation, gets the
+same prefixes and probes.
+
+### the lookups
+
+On the full table, the lookups run in four modes, after the cache sweep of bart; on the
+Tier1Like sets, up to 100k prefixes, warm only:
+
+| mode | probes | the lookups | what it shows |
+|---|---|---|---|
+| warm | 1Ki, the next one drawn at random | independent | the tries in the caches |
+| cold | 1Mi, spread over the whole table | independent, the CPU overlaps their cache misses | the throughput |
+| zipf | 1Mi, drawn from those of cold with a Zipf distribution, s = 1.1 | independent | real traffic: the top 100 destinations get about half of the lookups, the top 1000 about 70% |
+| chase | the 1Mi of cold, the next index depends on the value found | each waits for the previous one | the latency |
+
+chase runs only for `Lookup` and only for matching probes: `Contains` and a miss have no
+value to depend on, and a dependency on the found/not-found result breaks, the CPU predicts
+it.
+
+Why warm draws its probes at random: a binary search over 1M sorted ranges, 20 dependent
+loads, with the same 1Ki probes in the caches, on an AMD EPYC 9275F:
+
+| | fixed order | random order |
+|---|---:|---:|
+| with branches | 18 ns | 124 ns |
+| without branches | 85 ns | 80 ns |
+
+Without branches the CPU can't run ahead, 80 ns is the price of 20 dependent loads. With
+branches and a fixed order it learns the sequence and overlaps the loads; in a random order
+it mispredicts about every second step. Real traffic has hot destinations, but no sequence
+of lookups that repeats, so warm measured the branch predictor more than the table, above
+all for code with many data-dependent branches. With warm in a fixed order, `cidr.Table`
+looked up IPv4 in 12.7 ns and was as fast as `bart.Table`. cold, zipf and chase run through
+1Mi probes in order, too many to learn. zipf mostly lies between warm and cold: the hot
+paths stay in the caches, the long tail doesn't. For `cidr.Table` zipf is even faster than
+warm: the hottest destinations come back often enough for the branch predictor to learn
+their paths.
+
+### the other benchmarks
+
+| benchmark | what is measured |
+|---|---|
+| size | the memory per route of the tables |
+| parallel | read-only lookups from GOMAXPROCS goroutines on one shared table, the probes of cold, `-cpu=1,2,4`; for others `make -B parallel CPUS=1,2,4,8` |
+| build | the time per route to build the table from the full table, from empty to ready for lookups: the snapshot of netipds, `Freeze` of `bart.Frozen`, `cidr.Table` and `cidr.Set`, `AggregatePersist` and `Freeze` of `bart.LiteFrozen` included |
+| update | the time per route to insert and delete the Tier1Like sets, and to delete all routes of the full table |
+
+What only bart has, in [bart-only](bart-only), on the full table:
+
+| benchmark | what is measured |
+|---|---|
+| persist | a new version with one prefix more or less, `InsertPersist` and `DeletePersist`; the old version stays as it is |
+| txn | batches of 1 to 1000 inserts, as a chain of persistent updates and as one transaction, the time per update |
+| freeze | `Freeze` of `bart.Table` and `bart.Lite`, the time per route |
+| rcu | lookups from GOMAXPROCS goroutines through an atomic pointer, without a writer, with a writer publishing up to 10,000 persistent updates per second, and with one publishing as many as it manages |
+
+### the tables under test
+
+All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo stores its
+values as `interface{}`. critbitgo takes `net.IP` and `net.IPNet`, netipds looks up `/32`
+and `/128` prefixes: the probes are converted before the measurement.
+
+The immutable tables, `bart.Frozen`, `bart.LiteFrozen`, netipds, `cidr.Table` and
+`cidr.Set`, have no update benchmarks, and their memory is measured without the table or
+builder they are made from. `cidr.Table` resolves the nesting into disjoint ranges with the
+value of the longest match, `cidr.Set` merges the routes into the ranges they cover; they
+are in the directories netstar-cidr and netstar-cidr-set. `bart.Fast` is gone, it is an
+alias of `bart.Table` now.
+
+The `bart.Lite` is aggregated with `AggregatePersist` before `Freeze`, as a user who wants
+the smallest frozen copy would do. `bart.LiteFrozen` only has `Contains`, so the
+aggregated prefixes give the same answers: on Tier1 they are about a fifth, 257,661 of
+1,342,524, as `cidr.Set` merges the routes into ranges. The `bart.Table` for `bart.Frozen`
+is not aggregated: there a prefix may only be merged with or dropped below one of equal
+value, else `Lookup` would change. Here every route has a value of its own, its index, so
+nothing could be aggregated. In a real table with few distinct values, e.g. next hops, it
+would gain.
 
 ## make your own benchmarks
 
