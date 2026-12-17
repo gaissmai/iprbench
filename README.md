@@ -24,27 +24,22 @@ AMD EPYC 9275F, 4 vCPUs, go1.26.0, `GOAMD64=v4`, medians; Tier1 is the full tabl
 modes warm, cold, zipf and chase are explained in [how it is measured](#how-it-is-measured).
 The numbers of one machine, measure on your own.
 
-**`Lookup`** with value on the full table, ns per lookup, matching probes:
+### `Lookup`
 
-| IPv4 | warm | cold | zipf | chase |
-|---|---:|---:|---:|---:|
-| `bart.Table` | 19.3 | 37.6 | 25.6 | 79.9 |
-| `bart.Frozen` | **12.9** | **17.7** | **14.1** | **47.0** |
-| `cidr.Table` | 78.9 | 113.2 | 67.5 | 136.1 |
-| netipds | 107.0 | 361.8 | 147.9 | 364.7 |
-| kentik/patricia | 277.7 | 926.0 | 370.3 | 941.2 |
-| critbitgo | 277.6 | 1004.1 | 396.2 | 1006.9 |
+`Lookup` with value on the full table, ns per lookup, matching probes:
 
-| IPv6 | warm | cold | zipf | chase |
-|---|---:|---:|---:|---:|
-| `bart.Table` | 39.0 | 59.6 | 46.1 | 98.5 |
-| `bart.Frozen` | **27.3** | **34.6** | **28.3** | **63.4** |
-| `cidr.Table` | 98.2 | 129.4 | 81.2 | 129.2 |
-| netipds | 115.8 | 207.3 | 129.3 | 195.9 |
-| kentik/patricia | 231.6 | 465.1 | 260.5 | 503.8 |
-| critbitgo | 297.6 | 677.0 | 360.1 | 825.1 |
+| | IPv4 warm | IPv4 cold | IPv4 zipf | IPv4 chase | IPv6 warm | IPv6 cold | IPv6 zipf | IPv6 chase |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `bart.Table` | 19.3 | 37.6 | 25.6 | 79.9 | 39.0 | 59.6 | 46.1 | 98.5 |
+| `bart.Frozen` | **12.9** | **17.7** | **14.1** | **47.0** | **27.3** | **34.6** | **28.3** | **63.4** |
+| `cidr.Table` | 78.9 | 113.2 | 67.5 | 136.1 | 98.2 | 129.4 | 81.2 | 129.2 |
+| netipds | 107.0 | 361.8 | 147.9 | 364.7 | 115.8 | 207.3 | 129.3 | 195.9 |
+| kentik/patricia | 277.7 | 926.0 | 370.3 | 941.2 | 231.6 | 465.1 | 260.5 | 503.8 |
+| critbitgo | 277.6 | 1004.1 | 396.2 | 1006.9 | 297.6 | 677.0 | 360.1 | 825.1 |
 
-**`Contains`** on the full table, ns per lookup, matching probes:
+### `Contains`
+
+`Contains` on the full table, ns per lookup, matching probes:
 
 | | IPv4 warm | IPv4 cold | IPv4 zipf | IPv6 warm | IPv6 cold | IPv6 zipf |
 |---|---:|---:|---:|---:|---:|---:|
@@ -56,7 +51,9 @@ The numbers of one machine, measure on your own.
 | netipds | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | critbitgo | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
 
-**Memory**, bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
+### memory
+
+Bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
 
 | | Tier1 | Tier1Like | Uniform | Tier1Like 10k | Tier1Like 100k |
 |---|---:|---:|---:|---:|---:|
@@ -77,8 +74,10 @@ from 1,024 prefixes of an IP version on, they hold a direct pointing over the fi
 bits, a fixed 512 KiB per IP version. Up to some 50,000 prefixes that is the larger part
 of the frozen table, at 1M routes about 5%. It makes the lookups faster at every size.
 
-**Build and update**, ns per route: build of the full table, delete of all its routes, and
-insert of 200k Tier1Like routes:
+### build and update
+
+ns per route: build of the full table, delete of all its routes, and insert of 200k
+Tier1Like routes:
 
 | | build Tier1 | delete Tier1 | insert 200k |
 |---|---:|---:|---:|
@@ -92,7 +91,9 @@ insert of 200k Tier1Like routes:
 | critbitgo | 1259 | 623 | 400 |
 | kentik/patricia | 766 | 1048 | 400 |
 
-**What only bart has**, on the full table, time and memory per update:
+### what only bart has
+
+On the full table, time and memory per update:
 
 | | IPv4 | IPv6 |
 |---|---:|---:|
@@ -109,8 +110,13 @@ insert of 200k Tier1Like routes:
 `Freeze` of the full table takes 33 ns per route for a `bart.Table`, 31 ns for a
 `bart.Lite`.
 
-**In short**, with the caveat of one machine:
+### in short
 
+With the caveat of one machine:
+
+- **`bart.Table` vs. `cidr.Table`, the closest:** `Lookup` for IPv4 1.7 to 4 times
+  faster, for IPv6 1.3 to 2.5 times; the gap is smallest in chase. `cidr.Table` is a
+  binary search over sorted ranges, 20 dependent steps on the full table.
 - **`bart.Table` vs. the others:** for IPv4 5 to 10 times faster than netipds and 12 to
   27 times faster than kentik/patricia and critbitgo; for IPv6 2 to 3.5 times faster than
   netipds.
@@ -118,8 +124,8 @@ insert of 200k Tier1Like routes:
   caches: zipf, cold and chase.
 - **`bart.LiteFrozen`:** `Contains` for IPv4 in about 10 ns in every mode, 5.5 bytes per
   route on Tier1.
-- **`cidr.Table` and `cidr.Set`:** 20 dependent steps of a binary search, 2 to 4 times
-  slower than `bart.Table` warm and cold. `cidr.Set` needs the least memory of all.
+- **memory:** `cidr.Set` needs the least of all, 3.5 bytes per route on Tier1; of the
+  tables with values `bart.Frozen` with 14.5, then `cidr.Table` with 18.7.
 - **cold vs. chase:** bart overlaps its few cache misses, chase is about twice as slow as
   cold; for netipds, kentik/patricia and critbitgo, long chains of dependent loads, the
   two are about the same.
