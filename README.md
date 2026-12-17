@@ -8,7 +8,7 @@ Benchmarks of IP routing table implementations in Go, on the full Internet table
 | `bart.Lite` | the same trie, without values | | `Contains` | yes |
 | `bart.Frozen` | immutable flat copy of a `bart.Table`, by `Freeze` | `Lookup` | `Contains` | no |
 | `bart.LiteFrozen` | immutable flat copy of an aggregated `bart.Lite` | | `Contains` | no |
-| [netipds](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | no, made by a builder |
+| [netipds](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | on the `PrefixMapBuilder` |
 | [`cidr.Table`](https://github.com/netstar-labs/cidr) | disjoint sorted ranges, binary search | `Lookup` | | no, made by a builder |
 | `cidr.Set` | merged sorted ranges, binary search | | `Contains` | no, made by a builder |
 | [critbitgo](https://github.com/k-sone/critbitgo) | crit-bit tree | `MatchIP` | `ContainedIP` | yes |
@@ -90,6 +90,9 @@ Tier1Like routes:
 | netipds | 828 | 568 | 309 |
 | critbitgo | 1259 | 623 | 400 |
 | kentik/patricia | 766 | 1048 | 400 |
+
+The delete and insert of netipds go to its `PrefixMapBuilder`, without making a new
+immutable `PrefixMap`.
 
 ### what only bart has
 
@@ -227,9 +230,11 @@ All tables store a `uint32` per route, e.g. an index of a next hop; critbitgo st
 values as `interface{}`. critbitgo takes `net.IP` and `net.IPNet`, netipds looks up `/32`
 and `/128` prefixes: the probes are converted before the measurement.
 
-The immutable tables, `bart.Frozen`, `bart.LiteFrozen`, netipds, `cidr.Table` and
-`cidr.Set`, have no update benchmarks, and their memory is measured without the table or
-builder they are made from. `cidr.Table` resolves the nesting into disjoint ranges with the
+The immutable tables, `bart.Frozen`, `bart.LiteFrozen`, `cidr.Table` and `cidr.Set`, have
+no update benchmarks, and their memory is measured without the table or builder they are
+made from. netipds looks up on the immutable `PrefixMap`, its memory is measured without
+the builder; its insert and delete times are those of the `PrefixMapBuilder`, without
+making a new `PrefixMap`. `cidr.Table` resolves the nesting into disjoint ranges with the
 value of the longest match, `cidr.Set` merges the routes into the ranges they cover; they
 are in the directories netstar-cidr and netstar-cidr-set. `bart.Fast` is gone, it is an
 alias of `bart.Table` now.
