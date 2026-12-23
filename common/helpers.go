@@ -82,3 +82,12 @@ func AddrsToPfxs(ips []netip.Addr) []netip.Prefix {
 	}
 	return result
 }
+
+// Must returns v, it panics if err is not nil; for builders that return
+// the finished table with an error.
+func Must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}

@@ -16,6 +16,8 @@ github.com/kentik/patricia v1.2.2 h1:P2eKb6UchQWqxm1sXfWH8S/r7HeKQLjet4J9zTVK6vE
 github.com/kentik/patricia v1.2.2/go.mod h1:azs2nJ8MeO2AwGrQSqfUPwFxjFURvpRWmo09RPnjMaI=
 github.com/netstar-labs/cidr v0.1.9 h1:QFuRp1OKA3uHV5D1gqs0EFkGNIURWtTp5kIYTwfSk/M=
 github.com/netstar-labs/cidr v0.1.9/go.mod h1:RyR7ysSX40onQSRXxfEPPr7VWOjIIKeZZTY4B2/Cym0=
+github.com/oschwald/netipz v0.1.0 h1:0NlspkUFWzNCKcXTsqSeykxF05y9NwhT2V1OPWi2ijY=
+github.com/oschwald/netipz v0.1.0/go.mod h1:zDcidogvYsQK0x5xIRNd52r7Stsv9BqygYjwpwnDmi0=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=

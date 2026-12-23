@@ -155,6 +155,19 @@ var libs = []lib{
 		Immutable: true,
 	},
 	{
+		Dir:    "netipz",
+		Import: "github.com/oschwald/netipz",
+		Note: "netipz.IPSet is immutable, made by IPSetBuilder.IPSet: no updates, and\n" +
+			"no values, so there is no Lookup benchmark. It merges the routes into\n" +
+			"sorted range boundaries with a jump table over the top bits. The size\n" +
+			"is measured without the builder.",
+		Type: "*netipz.IPSet", Empty: "new(netipz.IPSetBuilder)",
+		Insert: "rt.AddPrefix(route)", Finish: "common.Must(rt.IPSet())",
+		ProbeOne:  "ip",
+		Contains:  "rt.Contains(PROBE)",
+		Immutable: true,
+	},
+	{
 		Dir: "critbitgo",
 		Note: "critbitgo takes net.IP and net.IPNet, the probes and routes are\n" +
 			"converted before the measurement. It stores values as interface{}.",

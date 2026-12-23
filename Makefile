@@ -4,7 +4,7 @@ SHELL       := bash
 
 # the implementations, each in its own directory; the immutable ones have
 # no update benchmarks. CPUS are the GOMAXPROCS of the parallel benchmarks.
-LIBS    := bart lite frozen litefrozen netipds netstar-cidr netstar-cidr-set critbitgo kentik-patricia
+LIBS    := bart lite frozen litefrozen netipds netstar-cidr netstar-cidr-set netipz critbitgo kentik-patricia
 MUTABLE := bart lite netipds critbitgo kentik-patricia
 CPUS    ?= 1,2,4
 

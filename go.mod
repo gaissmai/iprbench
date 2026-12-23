@@ -9,6 +9,7 @@ require (
 	github.com/k-sone/critbitgo v1.4.0
 	github.com/kentik/patricia v1.2.2
 	github.com/netstar-labs/cidr v0.1.9
+	github.com/oschwald/netipz v0.1.0
 )
 
 require (
