@@ -133,11 +133,12 @@ With the caveat of one machine:
   of all.
 - **`bart.LiteFrozen` vs. netipz, both immutable:** `Contains` with a match takes 10 to 27%
   longer in netipz for IPv4 and 4 to 8% for IPv6; a miss 54% longer for IPv4 and 3 times
-  as long for IPv6: a trie stops early, netipz always goes through its jump table and a
-  window of 4 boundaries. About the same memory on Tier1, 5.5 and 5.9 bytes per route,
-  netipz much less for small tables. netipz is 4 to 5 times faster than `cidr.Set` for
-  IPv4 and 2 to 3 times for IPv6; against the mutable `bart.Lite` it is about 10% faster,
-  except for IPv6 misses.
+  as long for IPv6: a trie stops early, while on the full table netipz takes a miss
+  mostly the same way as a match, through its jump table and a window of 4 boundaries.
+  About the same memory on Tier1, 5.5 and 5.9 bytes per route, netipz much less for
+  small tables. netipz is 4 to 5 times faster than `cidr.Set` for IPv4 and 2 to 3 times
+  for IPv6. Against the mutable `bart.Lite` it is 14 to 34% faster for a match and 10 to
+  21% for an IPv4 miss; an IPv6 miss is 20 to 63% slower.
 - **`bart.Table` vs. the others:** for IPv4 5 to 10 times faster than netipds and 12 to
   27 times faster than kentik/patricia and critbitgo; for IPv6 2 to 3.5 times faster than
   netipds.
