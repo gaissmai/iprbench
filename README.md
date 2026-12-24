@@ -106,17 +106,17 @@ On the full table, time and memory per update:
 
 | | IPv4 | IPv6 |
 |---|---:|---:|
-| persistent insert, in a chain of 1000 | 5.5 µs, 10.2 KiB | 3.0 µs, 5.3 KiB |
-| the same 1000 inserts in one transaction | 1.6 µs, 2.3 KiB | 0.6 µs, 0.75 KiB |
+| persistent insert, in a chain of 1000 | 5.4 µs, 10.0 KiB | 2.9 µs, 4.9 KiB |
+| the same 1000 inserts in one transaction | 1.5 µs, 2.3 KiB | 0.6 µs, 0.71 KiB |
 
 | lookups through an atomic pointer, 4 CPUs, ns per lookup | IPv4 | IPv6 |
 |---|---:|---:|
-| no writer | 10.3 | 15.7 |
-| a writer with 10,000 persistent updates per second | 11.2 | 15.5 |
-| a writer at full speed | 31.9 | 29.7 |
-| updates per second at full speed | about 140,000 | about 165,000 |
+| no writer | 9.7 | 15.3 |
+| a writer with 10,000 persistent updates per second | 11.1 | 15.5 |
+| a writer at full speed | 37.6 | 28.6 |
+| updates per second at full speed | about 146,000 | about 174,000 |
 
-`Freeze` of the full table takes 33 ns per route for a `bart.Table`, 31 ns for a
+`Freeze` of the full table takes 32 ns per route for a `bart.Table`, 29 ns for a
 `bart.Lite`.
 
 ### in short
@@ -154,11 +154,12 @@ With the caveat of one machine:
 Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
 go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
 order, `bart.Frozen` and `bart.LiteFrozen` again on 2026-12-17 on 7c55973 with `bart`
-v0.31.2, bart-only on aa5375c with v0.31.1; both releases changed only the frozen tables.
-`netipz` on 2026-12-24. Versions: `bart` v0.31.0, v0.31.1 and v0.31.2, `netipds` v0.1.11,
-`netstar-labs/cidr` v0.1.9, `netipz` v0.1.0, `critbitgo` v1.4.0, `kentik/patricia` v1.2.2.
-Medians of 10 runs for the lookups, of 6 for the rest; `make all` gives the confidence
-intervals.
+v0.31.2, bart-only and `netipz` on 2026-12-24, bart-only with `bart` v0.31.4. Since
+v0.31.0 only the frozen tables and the copy of a node, for persistent updates and
+transactions, have changed. Versions: `bart` v0.31.0, v0.31.2 and v0.31.4, `netipds`
+v0.1.11, `netstar-labs/cidr` v0.1.9, `netipz` v0.1.0, `critbitgo` v1.4.0,
+`kentik/patricia` v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest; `make
+all` gives the confidence intervals.
 
 ### test data
 
