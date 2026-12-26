@@ -22,9 +22,9 @@ var (
 )
 
 // Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.
-// Not aggregated before, unlike litefrozen: only prefixes with equal values
-// merge, with a value per route nothing does. The size is measured without
-// the table it is made from.
+// Not aggregated before: only prefixes with equal values merge, with a
+// value per route nothing does. The size is measured without the table it
+// is made from.
 func newTable(routes []netip.Prefix) *bart.Frozen[uint32] {
 	return fill(routes)
 }

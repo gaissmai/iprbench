@@ -22,10 +22,9 @@ var (
 )
 
 // LiteFrozen is an immutable copy of a bart.Lite, made by Freeze: no
-// updates, and no values, so there is no Lookup benchmark. The Lite is
-// aggregated before, as a user of LiteFrozen would do: the fewest prefixes
-// with the same Contains. The size is measured without the Lites it is
-// made from.
+// updates, and no values, so there is no Lookup benchmark. Not aggregated
+// before: Freeze drops the covered prefixes itself. The size is measured
+// without the Lite it is made from.
 func newTable(routes []netip.Prefix) *bart.LiteFrozen {
 	return fill(routes)
 }
@@ -37,5 +36,5 @@ func fill(routes []netip.Prefix) *bart.LiteFrozen {
 	for _, route := range routes {
 		rt.Insert(route)
 	}
-	return rt.AggregatePersist().Freeze()
+	return rt.Freeze()
 }

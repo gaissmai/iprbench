@@ -228,7 +228,7 @@ their paths.
 |---|---|
 | size | the memory per route of the tables |
 | parallel | read-only lookups from GOMAXPROCS goroutines on one shared table, the probes of cold, `-cpu=1,2,4`; for others `make -B parallel CPUS=1,2,4,8` |
-| build | the time per route to build the table from the full table, from empty to ready for lookups: the snapshot of `netipds`, `Freeze` of `bart.Frozen`, `cidr.Table` and `cidr.Set`, `AggregatePersist` and `Freeze` of `bart.LiteFrozen` included |
+| build | the time per route to build the table from the full table, from empty to ready for lookups: the snapshot of `netipds`, `Freeze` of `bart.Frozen`, `bart.LiteFrozen`, `cidr.Table` and `cidr.Set` included |
 | update | the time per route to insert and delete the Tier1Like sets, and to delete all routes of the full table |
 
 What only `bart` has, in [bart-only](bart-only), on the full table:
@@ -254,17 +254,16 @@ is measured without the builder; its insert and delete times are those of the
 into disjoint ranges with the value of the longest match, `cidr.Set` merges the routes
 into the ranges they cover; they are in the directories `netstar-cidr` and
 `netstar-cidr-set`. `netipz.IPSet` merges them the same way, keeps the boundaries of the
-ranges in a sorted array and finds them through a jump table over the top bits.
+ranges in a sorted array and finds them through a jump table over the top bits; for a
+large IPv4 set whose boundaries all fall on /24s, as on Tier1, through a bitmap instead.
 `bart.Fast` is gone, it is an alias of `bart.Table` now.
 
-The `bart.Lite` is aggregated with `AggregatePersist` before `Freeze`, as a user who wants
-the smallest frozen copy would do. `bart.LiteFrozen` only has `Contains`, so the
-aggregated prefixes give the same answers: on Tier1 they are about a fifth, 257,661 of
-1,342,524, as `cidr.Set` merges the routes into ranges. The `bart.Table` for `bart.Frozen`
-is not aggregated: there a prefix may only be merged with or dropped below one of equal
-value, else `Lookup` would change. Here every route has a value of its own, its index, so
-nothing could be aggregated. In a real table with few distinct values, e.g. next hops, it
-would gain.
+Neither the `bart.Lite` nor the `bart.Table` is aggregated with `AggregatePersist` before
+`Freeze`. `bart.LiteFrozen` only has `Contains`, its `Freeze` drops the prefixes covered by
+others itself. For `bart.Frozen` a prefix may only be merged with or dropped below one of
+equal value, else `Lookup` would change. Here every route has a value of its own, its
+index, so nothing could be aggregated. In a real table with few distinct values, e.g. next
+hops, it would gain.
 
 ## make your own benchmarks
 
