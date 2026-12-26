@@ -7,11 +7,11 @@ Benchmarks of IP routing table implementations in Go, on the full Internet table
 | [`bart.Table`](https://github.com/gaissmai/bart) | multibit trie | `Lookup` | `Contains` | yes, also persistent and in transactions |
 | `bart.Lite` | the same trie, without values | | `Contains` | yes |
 | `bart.Frozen` | immutable flat copy of a `bart.Table`, by `Freeze` | `Lookup` | `Contains` | no |
-| `bart.LiteFrozen` | immutable flat copy of an aggregated `bart.Lite` | | `Contains` | no |
+| `bart.LiteFrozen` | immutable flat copy of a `bart.Lite`, by `Freeze` | | `Contains` | no |
 | [`netipds`](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | on the `PrefixMapBuilder` |
 | [`cidr.Table`](https://github.com/netstar-labs/cidr) | disjoint sorted ranges, binary search | `Lookup` | | no, made by a builder |
 | `cidr.Set` | merged sorted ranges, binary search | | `Contains` | no, made by a builder |
-| [`netipz.IPSet`](https://github.com/oschwald/netipz) | merged sorted range boundaries, jump table over the top bits | | `Contains` | no, made by a builder |
+| [`netipz.IPSet`](https://github.com/oschwald/netipz) | merged sorted range boundaries, jump table over the top bits or bitmap of the /24s | | `Contains` | no, made by a builder |
 | [`critbitgo`](https://github.com/k-sone/critbitgo) | crit-bit tree | `MatchIP` | `ContainedIP` | yes |
 | [`kentik/patricia`](https://github.com/kentik/patricia) | Patricia tree | `FindDeepestTag` | | yes |
 
@@ -47,9 +47,9 @@ The numbers of one machine, measure on your own.
 | `bart.Table` | 14.4 | 18.9 | 16.1 | 27.3 | 37.0 | 32.2 |
 | `bart.Lite` | 14.5 | 18.6 | 15.7 | 27.8 | 36.7 | 31.8 |
 | `bart.Frozen` | 10.8 | 13.1 | 10.7 | 25.7 | 29.7 | 25.0 |
-| `bart.LiteFrozen` | **10.0** | **9.9** | **9.8** | **21.0** | **22.6** | **21.7** |
+| `bart.LiteFrozen` | 8.3 | 8.1 | 8.4 | **16.3** | **17.3** | **17.9** |
 | `cidr.Set` | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
-| `netipz` | 12.4 | 12.5 | 10.8 | 21.9 | 24.2 | 23.5 |
+| `netipz` | **4.0** | **3.8** | **3.5** | 21.5 | 23.6 | 23.5 |
 | `netipds` | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | `critbitgo` | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
 
@@ -62,22 +62,22 @@ Bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
 | `bart.Table` | 30.5 | 38.2 | 40.5 | 72.5 | 75.0 |
 | `bart.Lite` | 25.6 | 32.7 | 34.0 | 65.0 | 68.9 |
 | `bart.Frozen` | 14.5 | 21.3 | 27.5 | 152.4 | 56.0 |
-| `bart.LiteFrozen` | 5.5 | 12.0 | 2.5 | 144.2 | 47.4 |
+| `bart.LiteFrozen` | **3.5** | 9.2 | 2.3 | 86.9 | 33.6 |
 | `cidr.Table` | 18.7 | 23.8 | 21.9 | 25.4 | 25.3 |
 | `cidr.Set` | **3.5** | **7.9** | **1.9** | **13.1** | **12.0** |
-| `netipz` | 5.9 | 12.1 | 2.2 | 19.8 | 20.3 |
+| `netipz` | 6.1 | 12.7 | 2.2 | 19.8 | 20.4 |
 | `netipds` | 65.9 | 64.7 | 53.9 | 70.2 | 69.0 |
 | `critbitgo` | 115.4 | 115.5 | 115.5 | 115.3 | 115.4 |
 | `kentik/patricia` | 132.7 | 132.7 | 132.7 | 122.2 | 165.9 |
 
-`bart.LiteFrozen`, `cidr.Set` and `netipz` store merged routes: the aggregated prefixes and
-the merged ranges, a fifth of Tier1 and far less of the overlapping Uniform set. `netipz`
-adds jump tables to the ranges of `cidr.Set` and builds them as needed, so it stays small
-for small tables too. For small
-tables `bart.Frozen` and `bart.LiteFrozen` need more memory per route than `bart.Table`:
-from 1,024 prefixes of an IP version on, they hold a direct pointing over the first 16
-bits, a fixed 512 KiB per IP version. Up to some 50,000 prefixes that is the larger part
-of the frozen table, at 1M routes about 5%. It makes the lookups faster at every size.
+`bart.LiteFrozen`, `cidr.Set` and `netipz` don't store the routes, only what they cover:
+far less than the routes on Tier1, and least for the overlapping Uniform set. `netipz` adds
+jump tables, or the bitmap, to the ranges of `cidr.Set` and builds them as needed, so it
+stays small for small tables too. For small tables `bart.Frozen` and `bart.LiteFrozen` may
+need more memory per route than `bart.Table`: from 1,024 prefixes of an IP version on, they
+hold a direct pointing over the first 16 bits, a fixed 512 KiB per IP version for
+`bart.Frozen` and 256 KiB for `bart.LiteFrozen`. With 10k routes that is the larger part of
+both. It makes the lookups faster at every size.
 
 ### build and update
 
@@ -89,10 +89,10 @@ Tier1Like routes:
 | `bart.Table` | 161 | 130 | 162 |
 | `bart.Lite` | **127** | **110** | **147** |
 | `bart.Frozen` | 176 | | |
-| `bart.LiteFrozen` | 172 | | |
+| `bart.LiteFrozen` | 134 | | |
 | `cidr.Table` | 634 | | |
 | `cidr.Set` | 326 | | |
-| `netipz` | 154 | | |
+| `netipz` | 152 | | |
 | `netipds` | 828 | 568 | 309 |
 | `critbitgo` | 1259 | 623 | 400 |
 | `kentik/patricia` | 766 | 1048 | 400 |
@@ -127,18 +127,21 @@ With the caveat of one machine:
   faster, for IPv6 2 to 3.7 times, the gap is smallest in chase; 14.5 instead of 18.7
   bytes per route on Tier1, built in less than a third of the time. `cidr.Table` is a
   binary search over sorted ranges, 20 dependent steps on the full table.
-- **`bart.LiteFrozen` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 4 to 6 times
-  faster, about 10 ns in every mode, for IPv6 2 to 3 times, built in half the time;
-  `cidr.Set` needs less memory, 3.5 instead of 5.5 bytes per route on Tier1, the least
-  of all.
-- **`bart.LiteFrozen` vs. `netipz`, both immutable:** `Contains` with a match takes 10 to 27%
-  longer in `netipz` for IPv4 and 4 to 8% for IPv6; a miss 54% longer for IPv4 and 3 times
-  as long for IPv6: a trie stops early, while on the full table `netipz` takes a miss
-  mostly the same way as a match, through its jump table and a window of 4 boundaries.
-  About the same memory on Tier1, 5.5 and 5.9 bytes per route, `netipz` much less for
-  small tables. `netipz` is 4 to 5 times faster than `cidr.Set` for IPv4 and 2 to 3 times
-  for IPv6. Against the mutable `bart.Lite` it is 14 to 34% faster for a match and 10 to
-  21% for an IPv4 miss; an IPv6 miss is 20 to 63% slower.
+- **`bart.LiteFrozen` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 5 to 8 times
+  faster, about 8 ns in every mode, for IPv6 2.6 to 3.8 times, built in less than half the
+  time. Both need 3.5 bytes per route on Tier1, the least of all; for small tables
+  `cidr.Set` needs much less.
+- **`bart.LiteFrozen` vs. `netipz`, both immutable:** on the full table `netipz` is the
+  fastest for IPv4, a match takes less than half the time of `bart.LiteFrozen`, a miss 16 to
+  26% less. For an IPv6 match `netipz` takes 31 to 37% longer, an IPv6 miss is the same.
+  `bart.LiteFrozen` needs less memory on Tier1, 3.5 instead of 6.1 bytes per route,
+  `netipz` much less for small tables. The IPv4 lookups of `netipz` on Tier1 go through a
+  bitmap with a bit per /24. It is used only for large, dense sets whose range boundaries
+  all fall on /24s, as in the Internet table; a single longer prefix outside the other
+  routes, e.g. an internal /32, turns it off for the whole set. That case is not measured
+  here.
+- **`netipz` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 12 to 17 times faster,
+  for IPv6 2 to 3 times; built in less than half the time.
 - **`bart.Table` vs. the others:** for IPv4 5 to 10 times faster than `netipds` and 12 to
   27 times faster than `kentik/patricia` and `critbitgo`; for IPv6 2 to 3.5 times faster than
   `netipds`.
@@ -153,11 +156,12 @@ With the caveat of one machine:
 
 Measured on 2026-12-16, AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
 go1.26.0, `GOAMD64=v4`, iprbench 9644992, the lookups on d485c09 with warm in a random
-order, `bart.Frozen` and `bart.LiteFrozen` again on 2026-12-17 on 7c55973 with `bart`
-v0.31.2, bart-only and `netipz` on 2026-12-24, bart-only with `bart` v0.31.4. Since
-v0.31.0 only the frozen tables and the copy of a node, for persistent updates and
-transactions, have changed. Versions: `bart` v0.31.0, v0.31.2 and v0.31.4, `netipds`
-v0.1.11, `netstar-labs/cidr` v0.1.9, `netipz` v0.1.0, `critbitgo` v1.4.0,
+order, `bart.Frozen` again on 2026-12-17 on 7c55973 with `bart` v0.31.2, bart-only on
+2026-12-24 with `bart` v0.31.4, `bart.LiteFrozen` and `netipz` on 2026-12-26 with `bart`
+7cf336b, the code of v0.32.0. `bart.Table`, measured again with them, was within 5% of the
+numbers above. Since v0.31.0 only the frozen tables and the copy of a node, for persistent
+updates and transactions, have changed. Versions: `bart` as given, v0.31.0 for the rest,
+`netipds` v0.1.11, `netstar-labs/cidr` v0.1.9, `netipz` v0.2.0, `critbitgo` v1.4.0,
 `kentik/patricia` v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest; `make
 all` gives the confidence intervals.
 
