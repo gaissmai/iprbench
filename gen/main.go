@@ -86,9 +86,9 @@ var libs = []lib{
 		Dir:    "frozen",
 		Import: "github.com/gaissmai/bart",
 		Note: "Frozen is an immutable copy of a bart.Table, made by Freeze: no updates.\n" +
-			"Not aggregated before, unlike litefrozen: only prefixes with equal values\n" +
-			"merge, with a value per route nothing does. The size is measured without\n" +
-			"the table it is made from.",
+			"Not aggregated before: only prefixes with equal values merge, with a\n" +
+			"value per route nothing does. The size is measured without the table it\n" +
+			"is made from.",
 		Type: "*bart.Frozen[uint32]", Empty: "new(bart.Table[uint32])",
 		Insert: "rt.Insert(route, uint32(i))", UsesIndex: true, Finish: "rt.Freeze()",
 		ProbeOne: "ip",
@@ -101,12 +101,11 @@ var libs = []lib{
 		Dir:    "litefrozen",
 		Import: "github.com/gaissmai/bart",
 		Note: "LiteFrozen is an immutable copy of a bart.Lite, made by Freeze: no\n" +
-			"updates, and no values, so there is no Lookup benchmark. The Lite is\n" +
-			"aggregated before, as a user of LiteFrozen would do: the fewest prefixes\n" +
-			"with the same Contains. The size is measured without the Lites it is\n" +
-			"made from.",
+			"updates, and no values, so there is no Lookup benchmark. Not aggregated\n" +
+			"before: Freeze drops the covered prefixes itself. The size is measured\n" +
+			"without the Lite it is made from.",
 		Type: "*bart.LiteFrozen", Empty: "new(bart.Lite)",
-		Insert: "rt.Insert(route)", Finish: "rt.AggregatePersist().Freeze()",
+		Insert: "rt.Insert(route)", Finish: "rt.Freeze()",
 		ProbeOne:  "ip",
 		Contains:  "rt.Contains(PROBE)",
 		Immutable: true,
