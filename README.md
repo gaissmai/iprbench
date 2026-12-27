@@ -53,26 +53,45 @@ The numbers of one machine, measure on your own.
 | `netipds` | 82.6 | 211.2 | 106.4 | 74.3 | 109.3 | 77.5 |
 | `critbitgo` | 263.9 | 963.8 | 356.2 | 249.8 | 617.1 | 303.9 |
 
-The full table has no prefixes longer than /24 and /48, but a router of a company or a
-university has: loopbacks, links and small subnets of its own. The same table with 1k or
-10k of such internal routes per IP version, matching probes, cold. The first four columns
-are the lookups of the table above, the last four go to the internal routes:
+### `Contains` with internal routes
 
-| | IPv4, 1k | IPv4, 10k | IPv6, 1k | IPv6, 10k | internal IPv4, 1k | internal IPv4, 10k | internal IPv6, 1k | internal IPv6, 10k |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bart.Table` | 18.7 | 19.1 | 37.3 | 37.6 | 13.0 | 15.7 | 18.4 | 21.5 |
-| `bart.Lite` | 18.9 | 18.5 | 36.4 | 36.5 | 13.0 | 15.6 | 18.4 | 21.0 |
-| `bart.Frozen` | 12.8 | 12.9 | 29.3 | 29.6 | 9.0 | 11.4 | 16.4 | 19.0 |
-| `bart.LiteFrozen` | 4.2 | **4.0** | 17.2 | **17.2** | **8.6** | **10.2** | 15.7 | 16.8 |
-| `netipz` | **3.4** | 12.9 | **13.4** | 23.5 | 10.8 | 11.0 | **13.3** | **10.4** |
-| `cidr.Set` | 62.6 | 65.2 | 67.1 | 68.7 | 41.9 | 55.2 | 46.5 | 64.8 |
-| `netipds` | 202.9 | 211.4 | 109.0 | 109.3 | 50.5 | 74.5 | 50.5 | 83.6 |
-| `critbitgo` | 971.5 | 943.8 | 616.9 | 585.0 | 96.4 | 156.1 | 101.2 | 148.8 |
+The table of a router in a company or a university holds more than the full table: also its
+own loopbacks, links and small subnets, with prefixes longer than /24 and /48. The full table
+has none of these. So 1k or 10k such internal routes per IP version are added to it, see
+[test data](#test-data), and two kinds of addresses are looked up in the larger table, ns per
+lookup, matching probes, cold.
+
+**Addresses on the Internet**, the same as in the table above. Do the internal routes slow
+down the lookups of all the others?
+
+| | IPv4, full table | with 1k | with 10k | IPv6, full table | with 1k | with 10k |
+|---|---:|---:|---:|---:|---:|---:|
+| `bart.Table` | 18.2 | 18.7 | 19.1 | 37.6 | 37.3 | 37.6 |
+| `bart.Lite` | 18.9 | 18.9 | 18.5 | 36.6 | 36.4 | 36.5 |
+| `bart.Frozen` | 12.7 | 12.8 | 12.9 | 30.0 | 29.3 | 29.6 |
+| `bart.LiteFrozen` | 4.2 | 4.2 | **4.0** | 17.3 | 17.2 | **17.2** |
+| `netipz` | **3.5** | **3.4** | 12.9 | **13.3** | **13.4** | 23.5 |
+| `cidr.Set` | 63.2 | 62.6 | 65.2 | 66.8 | 67.1 | 68.7 |
+| `netipds` | 211.2 | 202.9 | 211.4 | 109.3 | 109.0 | 109.3 |
+| `critbitgo` | 963.8 | 971.5 | 943.8 | 617.1 | 616.9 | 585.0 |
 
 `netipz` answers the full table from bitmaps of the /24s and /48s. They keep a small number
 of longer prefixes apart, with 1k internal routes nothing changes. With 10k there are too
 many and `netipz` searches in its ranges instead, for the whole table: a match takes 3.7
 times as long for IPv4 and 1.8 times for IPv6. The time of the others hardly changes.
+
+**Addresses inside of the internal routes**, in the same tables:
+
+| | IPv4, with 1k | with 10k | IPv6, with 1k | with 10k |
+|---|---:|---:|---:|---:|
+| `bart.Table` | 13.0 | 15.7 | 18.4 | 21.5 |
+| `bart.Lite` | 13.0 | 15.6 | 18.4 | 21.0 |
+| `bart.Frozen` | 9.0 | 11.4 | 16.4 | 19.0 |
+| `bart.LiteFrozen` | **8.6** | **10.2** | 15.7 | 16.8 |
+| `netipz` | 10.8 | 11.0 | **13.3** | **10.4** |
+| `cidr.Set` | 41.9 | 55.2 | 46.5 | 64.8 |
+| `netipds` | 50.5 | 74.5 | 50.5 | 83.6 |
+| `critbitgo` | 96.4 | 156.1 | 101.2 | 148.8 |
 
 ### memory
 
