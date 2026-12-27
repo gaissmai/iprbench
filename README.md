@@ -228,6 +228,10 @@ chase runs only for `Lookup` and only for matching probes: `Contains` and a miss
 value to depend on, and a dependency on the found/not-found result breaks, the CPU predicts
 it.
 
+With internal routes, `miss` still means a miss of the full table, the probes stay the same.
+A few of the IPv4 misses are then inside an internal route, with 10k of them at most 0.1%,
+too few to show in the times.
+
 Why warm draws its probes at random: a binary search over 1M sorted ranges, 20 dependent
 loads, with the same 1Ki probes in the caches, on an AMD EPYC 9275F:
 
