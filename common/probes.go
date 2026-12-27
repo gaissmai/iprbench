@@ -33,6 +33,12 @@ var ProbeKinds = []ProbeKind{
 	{"ip=6/probe=miss", MissManyIP6, true},
 }
 
+// InternalProbeKinds are the probes inside of InternalPrefixes.
+var InternalProbeKinds = []ProbeKind{
+	{"ip=4/probe=internal", MatchManyIP4, false},
+	{"ip=6/probe=internal", MatchManyIP6, false},
+}
+
 // LongestMatch returns the index of the longest route containing ip, a
 // linear scan: the reference for the correctness tests.
 func LongestMatch(routes []netip.Prefix, ip netip.Addr) (idx int, ok bool) {

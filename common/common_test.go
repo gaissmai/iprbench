@@ -116,6 +116,22 @@ func TestUniformPrefixes(t *testing.T) {
 	}
 }
 
+func TestInternalPrefixes(t *testing.T) {
+	t.Parallel()
+	const n = 1_000
+	pfxs := InternalPrefixes(n)
+	if len(pfxs) != 2*n || len(filterVersion(pfxs, true)) != n {
+		t.Fatalf("%d prefixes, %d IPv6, want %d, %d", len(pfxs), len(filterVersion(pfxs, true)), 2*n, n)
+	}
+	seen := map[netip.Prefix]bool{}
+	for _, pfx := range pfxs {
+		if !pfx.Addr().IsPrivate() || pfx != pfx.Masked() || seen[pfx] {
+			t.Fatalf("bad internal prefix %s", pfx)
+		}
+		seen[pfx] = true
+	}
+}
+
 func TestProbesAgainstBruteForce(t *testing.T) {
 	t.Parallel()
 	routes := Tier1LikePrefixes(2_000)

@@ -26,6 +26,11 @@ var (
 	tier1LikeRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes4(1_000_000) })
 	tier1LikeRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes6(1_000_000) })
 	uniformRoutes    = sync.OnceValue(func() []netip.Prefix { return common.UniformPrefixes(1_000_000) })
+
+	// per number of internal routes; one slice each, the probes are cached by it
+	internalRoutes = sync.OnceValue(func() map[int][]netip.Prefix {
+		return map[int][]netip.Prefix{1_000: common.InternalPrefixes(1_000), 10_000: common.InternalPrefixes(10_000)}
+	})
 )
 
 {{comment .Note}}func newTable(routes []netip.Prefix) {{.Type}} {
@@ -46,15 +51,16 @@ func fill(routes []{{.RouteType}}) {{.Type}} {
 {{define "lpm_test.go"}}{{template "header"}}
 import (
 	"net/netip"
-	"testing"
+{{if .Contains}}	"slices"
+{{end}}	"testing"
 
 	"local/iprbench/common"
 {{if .Import}}
 	"{{.Import}}"
 {{end}})
 {{if .Contains}}
-func runContains(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []common.Mode) {
-	for _, pk := range common.ProbeKinds {
+func runContains(b *testing.B, rt {{.Type}}, kinds []common.ProbeKind, routes []netip.Prefix, modes []common.Mode) {
+	for _, pk := range kinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
 				probes := {{conv .ProbeConv "common.ProbesFor(pk, m, routes)"}}
@@ -81,12 +87,22 @@ func runContains(b *testing.B, rt {{.Type}}, routes []netip.Prefix, modes []comm
 func BenchmarkContains(b *testing.B) {
 	b.Run("lib={{.Dir}}/data=tier1", func(b *testing.B) {
 		routes := tier1Routes()
-		runContains(b, newTable(routes), routes, common.ModesTier1Contains)
+		runContains(b, newTable(routes), common.ProbeKinds, routes, common.ModesTier1Contains)
 	})
+	// the same probes with n internal routes more per IP version, and then
+	// probes inside of the internal routes
+	for _, k := range []int{1_000, 10_000} {
+		b.Run("lib={{.Dir}}/data=tier1-internal/n="+common.Count(k), func(b *testing.B) {
+			routes, internal := tier1Routes(), internalRoutes()[k]
+			rt := newTable(slices.Concat(routes, internal))
+			runContains(b, rt, common.ProbeKinds, routes, common.ModesTier1Contains)
+			runContains(b, rt, common.InternalProbeKinds, internal, []common.Mode{common.ModeCold})
+		})
+	}
 	for _, k := range []int{1_000, 10_000, 100_000} {
 		b.Run("lib={{.Dir}}/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			routes := tier1LikeRoutes()[:k]
-			runContains(b, newTable(routes), routes, common.ModesTier1Like)
+			runContains(b, newTable(routes), common.ProbeKinds, routes, common.ModesTier1Like)
 		})
 	}
 }

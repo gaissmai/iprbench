@@ -29,6 +29,7 @@ const (
 	seedRandomV4  = 40
 	seedRandomV6  = 60
 	seedZipf      = 80
+	seedInternal  = 90
 )
 
 func newRand(seed, stream uint64) *rand.Rand {
@@ -225,6 +226,40 @@ func mix(n int, gen4, gen6 func(int) []netip.Prefix, stream uint64) []netip.Pref
 		ret[i], ret[j] = ret[j], ret[i]
 	})
 	return ret
+}
+
+// InternalPrefixes returns n random IPv4 prefixes in 10.0.0.0/8 and n IPv6
+// prefixes in fd12:3456:789a::/48, a network of unique local addresses: the
+// internal routes a router has beside the full table, which has none of
+// them. 30% are loopbacks and 30% links, the others are subnets.
+//
+// Internal networks with addresses of a public prefix would not change
+// Contains: the full table covers them already.
+func InternalPrefixes(n int) []netip.Prefix {
+	net4 := netip.MustParsePrefix("10.0.0.0/8")
+	net6 := netip.MustParsePrefix("fd12:3456:789a::/48")
+
+	var pfxs []netip.Prefix
+	for _, l := range []struct {
+		net              netip.Prefix
+		percent          int
+		minBits, maxBits int
+	}{
+		{net4, 30, 32, 32},
+		{net4, 30, 30, 31},
+		{net4, 20, 25, 29},
+		{net4, 20, 24, 24},
+		{net6, 30, 128, 128},
+		{net6, 30, 127, 127},
+		{net6, 40, 64, 64},
+	} {
+		prng := newRand(seedInternal, uint64(l.minBits))
+		pfxs = append(pfxs, distinct(n*l.percent/100, prng, func(prng *rand.Rand) netip.Prefix {
+			bits := l.minBits + prng.IntN(l.maxBits-l.minBits+1)
+			return netip.PrefixFrom(randomAddrIn(prng, l.net), bits).Masked()
+		})...)
+	}
+	return pfxs
 }
 
 // distinct draws prefixes with gen until it has n distinct ones.
