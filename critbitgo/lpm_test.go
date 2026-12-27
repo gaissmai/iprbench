@@ -4,13 +4,14 @@ package main_test
 
 import (
 	"net/netip"
+	"slices"
 	"testing"
 
 	"local/iprbench/common"
 )
 
-func runContains(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.Mode) {
-	for _, pk := range common.ProbeKinds {
+func runContains(b *testing.B, rt *Table, kinds []common.ProbeKind, routes []netip.Prefix, modes []common.Mode) {
+	for _, pk := range kinds {
 		for _, m := range modes {
 			b.Run(pk.Name+"/mode="+m.Name, func(b *testing.B) {
 				probes := common.AddrsToIPs(common.ProbesFor(pk, m, routes))
@@ -37,12 +38,22 @@ func runContains(b *testing.B, rt *Table, routes []netip.Prefix, modes []common.
 func BenchmarkContains(b *testing.B) {
 	b.Run("lib=critbitgo/data=tier1", func(b *testing.B) {
 		routes := tier1Routes()
-		runContains(b, newTable(routes), routes, common.ModesTier1Contains)
+		runContains(b, newTable(routes), common.ProbeKinds, routes, common.ModesTier1Contains)
 	})
+	// the same probes with n internal routes more per IP version, and then
+	// probes inside of the internal routes
+	for _, k := range []int{1_000, 10_000} {
+		b.Run("lib=critbitgo/data=tier1-internal/n="+common.Count(k), func(b *testing.B) {
+			routes, internal := tier1Routes(), internalRoutes()[k]
+			rt := newTable(slices.Concat(routes, internal))
+			runContains(b, rt, common.ProbeKinds, routes, common.ModesTier1Contains)
+			runContains(b, rt, common.InternalProbeKinds, internal, []common.Mode{common.ModeCold})
+		})
+	}
 	for _, k := range []int{1_000, 10_000, 100_000} {
 		b.Run("lib=critbitgo/data=tier1like/n="+common.Count(k), func(b *testing.B) {
 			routes := tier1LikeRoutes()[:k]
-			runContains(b, newTable(routes), routes, common.ModesTier1Like)
+			runContains(b, newTable(routes), common.ProbeKinds, routes, common.ModesTier1Like)
 		})
 	}
 }

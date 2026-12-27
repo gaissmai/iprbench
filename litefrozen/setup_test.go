@@ -19,6 +19,11 @@ var (
 	tier1LikeRoutes4 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes4(1_000_000) })
 	tier1LikeRoutes6 = sync.OnceValue(func() []netip.Prefix { return common.Tier1LikePrefixes6(1_000_000) })
 	uniformRoutes    = sync.OnceValue(func() []netip.Prefix { return common.UniformPrefixes(1_000_000) })
+
+	// per number of internal routes; one slice each, the probes are cached by it
+	internalRoutes = sync.OnceValue(func() map[int][]netip.Prefix {
+		return map[int][]netip.Prefix{1_000: common.InternalPrefixes(1_000), 10_000: common.InternalPrefixes(10_000)}
+	})
 )
 
 // LiteFrozen is an immutable copy of a bart.Lite, made by Freeze: no
