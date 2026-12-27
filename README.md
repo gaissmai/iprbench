@@ -1,6 +1,18 @@
 # iprbench
 
-Benchmarks of IP routing table implementations in Go, on the full Internet table:
+Benchmarks of IP routing table implementations in Go, on the full Internet table. In short,
+the fastest one for each purpose:
+
+| | with updates | immutable |
+|---|---|---|
+| longest prefix match, with value | `bart.Table` | `bart.Frozen` |
+| only whether an address is contained | `bart.Lite` | `netipz`, or `bart.LiteFrozen` with thousands of routes longer than /24 and /48 |
+
+An immutable table is built again for every change. `bart.Table` has `Contains` too, as fast
+as `bart.Lite`, which needs less memory. The numbers are in the [results](#results); for
+small tables look at the [memory](#memory) too.
+
+The implementations:
 
 | | structure | `Lookup`, longest match with value | `Contains`, any match | updates |
 |---|---|---|---|---|
