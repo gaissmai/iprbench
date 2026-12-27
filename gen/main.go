@@ -111,20 +111,17 @@ var libs = []lib{
 		Immutable: true,
 	},
 	{
-		Dir:    "netipds",
-		Import: "github.com/aromatt/netipds",
-		Note: "netipds looks up prefixes, the probes are converted to /32 and /128\n" +
-			"before the measurement. Contains is PrefixMap.Encompasses, Lookup is\n" +
-			"PrefixMap.ParentOf, both on the immutable PrefixMap; updates go to the\n" +
-			"PrefixMapBuilder. The size is measured without the builder.",
-		Type: "*netipds.PrefixMap[uint32]", Empty: "new(netipds.PrefixMapBuilder[uint32])",
-		Insert: "_ = rt.Set(route, uint32(i))", UsesIndex: true, Finish: "rt.PrefixMap()",
-		Delete:    "_ = rt.Remove(route)",
-		ProbeConv: "common.AddrsToPfxs", ProbeOne: "netip.PrefixFrom(ip, ip.BitLen())",
-		Contains: "rt.Encompasses(PROBE)",
-		Lookup:   "_, val, ok = rt.ParentOf(PROBE)", ValType: "uint32",
-		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
-		CorrectImports: []string{"net/netip"},
+		Dir:    "netipz",
+		Import: "github.com/oschwald/netipz",
+		Note: "netipz.IPSet is immutable, made by IPSetBuilder.IPSet: no updates, and\n" +
+			"no values, so there is no Lookup benchmark. It merges the routes into\n" +
+			"sorted range boundaries with a jump table over the top bits. The size\n" +
+			"is measured without the builder.",
+		Type: "*netipz.IPSet", Empty: "new(netipz.IPSetBuilder)",
+		Insert: "rt.AddPrefix(route)", Finish: "common.Must(rt.IPSet())",
+		ProbeOne:  "ip",
+		Contains:  "rt.Contains(PROBE)",
+		Immutable: true,
 	},
 	{
 		Dir:    "netstar-cidr",
@@ -154,17 +151,20 @@ var libs = []lib{
 		Immutable: true,
 	},
 	{
-		Dir:    "netipz",
-		Import: "github.com/oschwald/netipz",
-		Note: "netipz.IPSet is immutable, made by IPSetBuilder.IPSet: no updates, and\n" +
-			"no values, so there is no Lookup benchmark. It merges the routes into\n" +
-			"sorted range boundaries with a jump table over the top bits. The size\n" +
-			"is measured without the builder.",
-		Type: "*netipz.IPSet", Empty: "new(netipz.IPSetBuilder)",
-		Insert: "rt.AddPrefix(route)", Finish: "common.Must(rt.IPSet())",
-		ProbeOne:  "ip",
-		Contains:  "rt.Contains(PROBE)",
-		Immutable: true,
+		Dir:    "netipds",
+		Import: "github.com/aromatt/netipds",
+		Note: "netipds looks up prefixes, the probes are converted to /32 and /128\n" +
+			"before the measurement. Contains is PrefixMap.Encompasses, Lookup is\n" +
+			"PrefixMap.ParentOf, both on the immutable PrefixMap; updates go to the\n" +
+			"PrefixMapBuilder. The size is measured without the builder.",
+		Type: "*netipds.PrefixMap[uint32]", Empty: "new(netipds.PrefixMapBuilder[uint32])",
+		Insert: "_ = rt.Set(route, uint32(i))", UsesIndex: true, Finish: "rt.PrefixMap()",
+		Delete:    "_ = rt.Remove(route)",
+		ProbeConv: "common.AddrsToPfxs", ProbeOne: "netip.PrefixFrom(ip, ip.BitLen())",
+		Contains: "rt.Encompasses(PROBE)",
+		Lookup:   "_, val, ok = rt.ParentOf(PROBE)", ValType: "uint32",
+		ValDep: "int(val >> 31)", ValWrong: "int(val) != wantIdx",
+		CorrectImports: []string{"net/netip"},
 	},
 	{
 		Dir: "critbitgo",

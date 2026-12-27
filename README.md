@@ -8,10 +8,10 @@ Benchmarks of IP routing table implementations in Go, on the full Internet table
 | `bart.Lite` | the same trie, without values | | `Contains` | yes |
 | `bart.Frozen` | immutable flat copy of a `bart.Table`, by `Freeze` | `Lookup` | `Contains` | no |
 | `bart.LiteFrozen` | immutable flat copy of a `bart.Lite`, by `Freeze` | | `Contains` | no |
-| [`netipds`](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | on the `PrefixMapBuilder` |
+| [`netipz.IPSet`](https://github.com/oschwald/netipz) | merged sorted range boundaries, jump table over the top bits or bitmap of the /24s | | `Contains` | no, made by a builder |
 | [`cidr.Table`](https://github.com/netstar-labs/cidr) | disjoint sorted ranges, binary search | `Lookup` | | no, made by a builder |
 | `cidr.Set` | merged sorted ranges, binary search | | `Contains` | no, made by a builder |
-| [`netipz.IPSet`](https://github.com/oschwald/netipz) | merged sorted range boundaries, jump table over the top bits or bitmap of the /24s | | `Contains` | no, made by a builder |
+| [`netipds`](https://github.com/aromatt/netipds) | binary radix trie, the immutable `PrefixMap` | `ParentOf` | `Encompasses` | on the `PrefixMapBuilder` |
 | [`critbitgo`](https://github.com/k-sone/critbitgo) | crit-bit tree | `MatchIP` | `ContainedIP` | yes |
 | [`kentik/patricia`](https://github.com/kentik/patricia) | Patricia tree | `FindDeepestTag` | | yes |
 
@@ -35,8 +35,8 @@ The numbers of one machine, measure on your own.
 | `bart.Frozen` | **12.9** | **17.7** | **14.1** | **47.0** | **27.3** | **34.6** | **28.3** | **63.4** |
 | `cidr.Table` | 78.9 | 113.2 | 67.5 | 136.1 | 98.2 | 129.4 | 81.2 | 129.2 |
 | `netipds` | 107.0 | 361.8 | 147.9 | 364.7 | 115.8 | 207.3 | 129.3 | 195.9 |
-| `kentik/patricia` | 277.7 | 926.0 | 370.3 | 941.2 | 231.6 | 465.1 | 260.5 | 503.8 |
 | `critbitgo` | 277.6 | 1004.1 | 396.2 | 1006.9 | 297.6 | 677.0 | 360.1 | 825.1 |
+| `kentik/patricia` | 277.7 | 926.0 | 370.3 | 941.2 | 231.6 | 465.1 | 260.5 | 503.8 |
 
 ### `Contains`
 
@@ -48,8 +48,8 @@ The numbers of one machine, measure on your own.
 | `bart.Lite` | 14.5 | 18.6 | 15.7 | 27.8 | 36.7 | 31.8 |
 | `bart.Frozen` | 10.8 | 13.1 | 10.7 | 25.7 | 29.7 | 25.0 |
 | `bart.LiteFrozen` | 8.3 | 8.1 | 8.4 | **16.3** | **17.3** | **17.9** |
-| `cidr.Set` | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
 | `netipz` | **4.0** | **3.8** | **3.5** | 21.5 | 23.6 | 23.5 |
+| `cidr.Set` | 57.1 | 62.9 | 42.0 | 52.7 | 66.5 | 46.7 |
 | `netipds` | 85.8 | 212.4 | 102.6 | 75.6 | 111.7 | 79.4 |
 | `critbitgo` | 261.0 | 938.6 | 357.5 | 245.2 | 623.0 | 300.5 |
 
@@ -63,9 +63,9 @@ Bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
 | `bart.Lite` | 25.6 | 32.7 | 34.0 | 65.0 | 68.9 |
 | `bart.Frozen` | 14.5 | 21.3 | 27.5 | 152.4 | 56.0 |
 | `bart.LiteFrozen` | **3.5** | 9.2 | 2.3 | 86.9 | 33.6 |
+| `netipz` | 6.1 | 12.7 | 2.2 | 19.8 | 20.4 |
 | `cidr.Table` | 18.7 | 23.8 | 21.9 | 25.4 | 25.3 |
 | `cidr.Set` | **3.5** | **7.9** | **1.9** | **13.1** | **12.0** |
-| `netipz` | 6.1 | 12.7 | 2.2 | 19.8 | 20.4 |
 | `netipds` | 65.9 | 64.7 | 53.9 | 70.2 | 69.0 |
 | `critbitgo` | 115.4 | 115.5 | 115.5 | 115.3 | 115.4 |
 | `kentik/patricia` | 132.7 | 132.7 | 132.7 | 122.2 | 165.9 |
@@ -90,9 +90,9 @@ Tier1Like routes:
 | `bart.Lite` | **127** | **110** | **147** |
 | `bart.Frozen` | 176 | | |
 | `bart.LiteFrozen` | 134 | | |
+| `netipz` | 152 | | |
 | `cidr.Table` | 634 | | |
 | `cidr.Set` | 326 | | |
-| `netipz` | 152 | | |
 | `netipds` | 828 | 568 | 309 |
 | `critbitgo` | 1259 | 623 | 400 |
 | `kentik/patricia` | 766 | 1048 | 400 |
