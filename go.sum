@@ -4,8 +4,8 @@ github.com/aromatt/netipds v0.1.11 h1:xGcsk+aTrI3d8At3MxG2M1PLwV/oQpp/YHQOP3mjKt
 github.com/aromatt/netipds v0.1.11/go.mod h1:Rq4KFqDYJVRuAVipg9ST0010moDH7/TORcs6m0UgBcM=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/gaissmai/bart v0.32.1 h1:k76cZJfFp3uXNAu4dfVQm7WL5dMe9ueCXw+0ZI4MFA8=
-github.com/gaissmai/bart v0.32.1/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
+github.com/gaissmai/bart v0.32.2 h1:kGVLA9pYyE7niDMPKEJXf01HDuXZkqp3vbrAHvVLJgk=
+github.com/gaissmai/bart v0.32.2/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
 github.com/gaissmai/extnetip v1.4.1 h1:SWvsgY8tzMSHPpPUA3Nm4eogs7BrSs0+EuZDxI2jCrI=
 github.com/gaissmai/extnetip v1.4.1/go.mod h1:PepswGWH0GJ4XSdiY7bY2EaEPpCQs7OaYcySeW525fg=
 github.com/k-sone/critbitgo v1.4.0 h1:l71cTyBGeh6X5ATh6Fibgw3+rtNT80BA0uNNWgkPrbE=
@@ -14,8 +14,8 @@ github.com/kentik/patricia v1.2.2 h1:P2eKb6UchQWqxm1sXfWH8S/r7HeKQLjet4J9zTVK6vE
 github.com/kentik/patricia v1.2.2/go.mod h1:azs2nJ8MeO2AwGrQSqfUPwFxjFURvpRWmo09RPnjMaI=
 github.com/netstar-labs/cidr v0.1.9 h1:QFuRp1OKA3uHV5D1gqs0EFkGNIURWtTp5kIYTwfSk/M=
 github.com/netstar-labs/cidr v0.1.9/go.mod h1:RyR7ysSX40onQSRXxfEPPr7VWOjIIKeZZTY4B2/Cym0=
-github.com/oschwald/netipz v0.3.0 h1:OPnR1td4WXB6XA8ygPefQkOET6dEfCD7jEzbT8i8/NU=
-github.com/oschwald/netipz v0.3.0/go.mod h1:zDcidogvYsQK0x5xIRNd52r7Stsv9BqygYjwpwnDmi0=
+github.com/oschwald/netipz v0.4.0 h1:Ug0fe04Dnfn12LASSoWDWcCTrdU9l658W/BTDMEuc50=
+github.com/oschwald/netipz v0.4.0/go.mod h1:zDcidogvYsQK0x5xIRNd52r7Stsv9BqygYjwpwnDmi0=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=
