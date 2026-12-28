@@ -3,6 +3,8 @@ on:
   push:
     branches: ["main", "devel"]
     paths:
+      - 'go.mod'
+      - 'go.sum'
       - '**.go'
       - '**.yml'
       - '**.yaml'
