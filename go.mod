@@ -4,12 +4,12 @@ go 1.26.0
 
 require (
 	github.com/aromatt/netipds v0.1.11
-	github.com/gaissmai/bart v0.32.1
+	github.com/gaissmai/bart v0.32.2
 	github.com/gaissmai/extnetip v1.4.1
 	github.com/k-sone/critbitgo v1.4.0
 	github.com/kentik/patricia v1.2.2
 	github.com/netstar-labs/cidr v0.1.9
-	github.com/oschwald/netipz v0.3.0
+	github.com/oschwald/netipz v0.4.0
 )
 
 require (
