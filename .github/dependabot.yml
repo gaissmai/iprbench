@@ -2,18 +2,20 @@ version: 2
 updates:
   - package-ecosystem: "gomod"
     directory: "/"
+    # Every new version of an implementation asks for new results: one pull
+    # request for each, on the next weekday, assigned to get a notification.
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "daily"
       time: "04:00"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    # without this Dependabot waits for 3 days after a release
+    cooldown:
+      exclude: ["*"]
+    assignees: ["gaissmai"]
+    open-pull-requests-limit: 10
     labels: ["dependencies", "gomod"]
     commit-message:
       prefix: "chore(deps)"
-    groups:
-      minor-and-patch:
-        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
