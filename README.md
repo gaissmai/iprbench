@@ -6,7 +6,7 @@ the fastest one for each purpose:
 | | with updates | immutable |
 |---|---|---|
 | longest prefix match, with value | `bart.Table` | `bart.Frozen` |
-| only whether an address is contained | `bart.Lite` | `netipz`, or `bart.LiteFrozen` with thousands of routes longer than /24 and /48 |
+| only whether an address is contained | `bart.Lite` | `netipz` |
 
 An immutable table is built again for every change. `bart.Table` has `Contains` too, as fast
 as `bart.Lite`, which needs less memory. The numbers are in the [results](#results); for
@@ -43,12 +43,12 @@ The numbers of one machine, measure on your own.
 
 | | IPv4 warm | IPv4 cold | IPv4 zipf | IPv4 chase | IPv6 warm | IPv6 cold | IPv6 zipf | IPv6 chase |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bart.Table` | 19.2 | 39.0 | 24.4 | 81.9 | 38.5 | 59.7 | 45.7 | 96.5 |
-| `bart.Frozen` | **13.0** | **18.1** | **14.2** | **47.2** | **27.4** | **34.4** | **28.5** | **62.3** |
-| `cidr.Table` | 77.0 | 116.1 | 66.1 | 133.4 | 96.5 | 125.7 | 79.3 | 127.3 |
-| `netipds` | 103.5 | 361.6 | 152.7 | 357.3 | 118.5 | 201.1 | 130.4 | 194.2 |
-| `critbitgo` | 285.3 | 1005.0 | 406.8 | 986.9 | 302.4 | 676.1 | 370.0 | 827.3 |
-| `kentik/patricia` | 264.5 | 875.9 | 349.4 | 908.7 | 236.8 | 448.3 | 265.9 | 474.4 |
+| `bart.Table` | 19.4 | 37.5 | 25.1 | 85.0 | 39.1 | 59.4 | 44.8 | 98.8 |
+| `bart.Frozen` | **6.9** | **10.6** | **8.3** | **31.2** | **21.6** | **26.1** | **22.2** | **49.8** |
+| `cidr.Table` | 78.0 | 114.4 | 66.9 | 135.7 | 100.2 | 127.3 | 80.4 | 128.5 |
+| `netipds` | 108.8 | 361.2 | 152.9 | 342.0 | 115.7 | 200.9 | 127.7 | 198.2 |
+| `critbitgo` | 276.4 | 983.7 | 413.9 | 1026.5 | 297.7 | 691.3 | 365.8 | 812.6 |
+| `kentik/patricia` | 269.4 | 860.0 | 338.2 | 917.2 | 241.4 | 458.1 | 266.7 | 450.1 |
 
 ### `Contains`
 
@@ -56,14 +56,14 @@ The numbers of one machine, measure on your own.
 
 | | IPv4 warm | IPv4 cold | IPv4 zipf | IPv6 warm | IPv6 cold | IPv6 zipf |
 |---|---:|---:|---:|---:|---:|---:|
-| `bart.Table` | 14.2 | 18.2 | 15.4 | 27.4 | 37.6 | 31.8 |
-| `bart.Lite` | 14.4 | 18.9 | 15.7 | 27.4 | 36.6 | 30.6 |
-| `bart.Frozen` | 10.8 | 12.7 | 10.3 | 25.8 | 30.0 | 25.2 |
-| `bart.LiteFrozen` | 4.1 | 4.2 | 3.8 | 16.2 | 17.3 | 17.6 |
-| `netipz` | **3.6** | **3.5** | **3.3** | **12.9** | **13.3** | **13.9** |
-| `cidr.Set` | 58.2 | 63.2 | 42.9 | 54.9 | 66.8 | 46.6 |
-| `netipds` | 82.6 | 211.2 | 106.4 | 74.3 | 109.3 | 77.5 |
-| `critbitgo` | 263.9 | 963.8 | 356.2 | 249.8 | 617.1 | 303.9 |
+| `bart.Table` | 14.3 | 19.1 | 15.8 | 27.7 | 37.3 | 31.6 |
+| `bart.Lite` | 14.5 | 18.9 | 15.8 | 27.6 | 36.5 | 31.8 |
+| `bart.Frozen` | 6.4 | 7.6 | 6.4 | 21.2 | 23.1 | 20.0 |
+| `bart.LiteFrozen` | 4.1 | 4.2 | 3.8 | 16.2 | 17.2 | 17.7 |
+| `netipz` | **3.6** | **3.5** | **3.2** | **12.9** | **13.4** | **13.6** |
+| `cidr.Set` | 59.3 | 63.6 | 43.1 | 54.8 | 66.9 | 46.7 |
+| `netipds` | 88.1 | 208.2 | 103.9 | 73.5 | 107.1 | 77.2 |
+| `critbitgo` | 263.9 | 957.0 | 346.6 | 244.8 | 628.1 | 308.8 |
 
 ### `Contains` with internal routes
 
@@ -78,32 +78,33 @@ down the lookups of all the others?
 
 | | IPv4, full table | with 1k | with 10k | IPv6, full table | with 1k | with 10k |
 |---|---:|---:|---:|---:|---:|---:|
-| `bart.Table` | 18.2 | 18.7 | 19.1 | 37.6 | 37.3 | 37.6 |
-| `bart.Lite` | 18.9 | 18.9 | 18.5 | 36.6 | 36.4 | 36.5 |
-| `bart.Frozen` | 12.7 | 12.8 | 12.9 | 30.0 | 29.3 | 29.6 |
-| `bart.LiteFrozen` | 4.2 | 4.2 | **4.0** | 17.3 | 17.2 | **17.2** |
-| `netipz` | **3.5** | **3.4** | 12.9 | **13.3** | **13.4** | 23.5 |
-| `cidr.Set` | 63.2 | 62.6 | 65.2 | 66.8 | 67.1 | 68.7 |
-| `netipds` | 211.2 | 202.9 | 211.4 | 109.3 | 109.0 | 109.3 |
-| `critbitgo` | 963.8 | 971.5 | 943.8 | 617.1 | 616.9 | 585.0 |
+| `bart.Table` | 19.1 | 18.9 | 19.0 | 37.3 | 37.2 | 37.1 |
+| `bart.Lite` | 18.9 | 19.0 | 18.9 | 36.5 | 37.1 | 37.0 |
+| `bart.Frozen` | 7.6 | 7.7 | 7.8 | 23.1 | 22.8 | 23.3 |
+| `bart.LiteFrozen` | 4.2 | 4.1 | 4.1 | 17.2 | 17.7 | 17.3 |
+| `netipz` | **3.5** | **3.4** | **3.4** | **13.4** | **13.2** | **13.5** |
+| `cidr.Set` | 63.6 | 62.2 | 62.8 | 66.9 | 70.0 | 67.2 |
+| `netipds` | 208.2 | 203.8 | 198.2 | 107.1 | 109.3 | 108.7 |
+| `critbitgo` | 957.0 | 912.0 | 966.7 | 628.1 | 621.2 | 588.5 |
 
-`netipz` answers the full table from bitmaps of the /24s and /48s. They keep a small number
-of longer prefixes apart, with 1k internal routes nothing changes. With 10k there are too
-many and `netipz` searches in its ranges instead, for the whole table: a match takes 3.7
-times as long for IPv4 and 1.8 times for IPv6. The time of the others hardly changes.
+No, for none of the implementations. For `netipz` this has a limit: it answers the full
+table from bitmaps of the /24s and /48s and keeps the longer prefixes apart, as long as they
+are not too many. With more than about 12k of these internal routes per IP version it
+searches in its ranges instead, for the whole table. v0.3.0 did so with 10k already, a match
+took 3.7 times as long for IPv4 then and 1.8 times for IPv6.
 
 **Addresses inside of the internal routes**, in the same tables:
 
 | | IPv4, with 1k | with 10k | IPv6, with 1k | with 10k |
 |---|---:|---:|---:|---:|
-| `bart.Table` | 13.0 | 15.7 | 18.4 | 21.5 |
-| `bart.Lite` | 13.0 | 15.6 | 18.4 | 21.0 |
-| `bart.Frozen` | 9.0 | 11.4 | 16.4 | 19.0 |
-| `bart.LiteFrozen` | **8.6** | **10.2** | 15.7 | 16.8 |
-| `netipz` | 10.8 | 11.0 | **13.3** | **10.4** |
-| `cidr.Set` | 41.9 | 55.2 | 46.5 | 64.8 |
-| `netipds` | 50.5 | 74.5 | 50.5 | 83.6 |
-| `critbitgo` | 96.4 | 156.1 | 101.2 | 148.8 |
+| `bart.Table` | 13.0 | 15.6 | 18.4 | 21.1 |
+| `bart.Lite` | 12.9 | 15.7 | 18.4 | 21.2 |
+| `bart.Frozen` | **8.5** | 10.4 | 16.0 | 18.0 |
+| `bart.LiteFrozen` | 8.8 | 10.3 | 16.0 | 17.0 |
+| `netipz` | 11.4 | **7.6** | **12.6** | **11.1** |
+| `cidr.Set` | 41.7 | 54.0 | 45.8 | 65.3 |
+| `netipds` | 50.0 | 76.0 | 50.4 | 83.6 |
+| `critbitgo` | 98.9 | 163.1 | 106.3 | 146.8 |
 
 ### memory
 
@@ -113,7 +114,7 @@ Bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
 |---|---:|---:|---:|---:|---:|
 | `bart.Table` | 30.5 | 38.2 | 40.5 | 72.5 | 75.0 |
 | `bart.Lite` | 25.6 | 32.7 | 34.0 | 65.0 | 68.9 |
-| `bart.Frozen` | 14.5 | 21.3 | 27.5 | 151.6 | 56.0 |
+| `bart.Frozen` | 12.7 | 21.0 | 27.1 | 150.4 | 54.0 |
 | `bart.LiteFrozen` | **3.5** | 9.2 | 2.3 | 86.8 | 33.6 |
 | `netipz` | **3.5** | **6.6** | 2.2 | 19.8 | 20.5 |
 | `cidr.Table` | 18.7 | 23.8 | 21.9 | 25.4 | 25.3 |
@@ -138,16 +139,16 @@ Tier1Like routes:
 
 | | build Tier1 | delete Tier1 | insert 200k |
 |---|---:|---:|---:|
-| `bart.Table` | 155 | 125 | 159 |
-| `bart.Lite` | 128 | **118** | **143** |
-| `bart.Frozen` | 173 | | |
-| `bart.LiteFrozen` | 132 | | |
+| `bart.Table` | 156 | 126 | 161 |
+| `bart.Lite` | 130 | **112** | **138** |
+| `bart.Frozen` | 191 | | |
+| `bart.LiteFrozen` | 130 | | |
 | `netipz` | **65** | | |
-| `cidr.Table` | 641 | | |
-| `cidr.Set` | 323 | | |
-| `netipds` | 804 | 557 | 309 |
-| `critbitgo` | 1146 | 597 | 420 |
-| `kentik/patricia` | 730 | 1034 | 398 |
+| `cidr.Table` | 645 | | |
+| `cidr.Set` | 329 | | |
+| `netipds` | 791 | 583 | 311 |
+| `critbitgo` | 1177 | 600 | 397 |
+| `kentik/patricia` | 738 | 1028 | 394 |
 
 The delete and insert of `netipds` go to its `PrefixMapBuilder`, without making a new
 immutable `PrefixMap`.
@@ -158,57 +159,57 @@ On the full table, time and memory per update:
 
 | | IPv4 | IPv6 |
 |---|---:|---:|
-| persistent insert, in a chain of 1000 | 5.3 µs, 10.0 KiB | 2.9 µs, 4.9 KiB |
+| persistent insert, in a chain of 1000 | 5.4 µs, 10.0 KiB | 2.9 µs, 4.9 KiB |
 | the same 1000 inserts in one transaction | 1.5 µs, 2.3 KiB | 0.6 µs, 0.71 KiB |
 
 | lookups through an atomic pointer, 4 CPUs, ns per lookup | IPv4 | IPv6 |
 |---|---:|---:|
-| no writer | 9.4 | 15.4 |
-| a writer with 10,000 persistent updates per second | 10.6 | 15.8 |
-| a writer at full speed | 30.4 | 27.4 |
-| updates per second at full speed | about 142,000 | about 167,000 |
+| no writer | 10.8 | 15.5 |
+| a writer with 10,000 persistent updates per second | 11.9 | 15.6 |
+| a writer at full speed | 34.7 | 31.1 |
+| updates per second at full speed | about 144,000 | about 176,000 |
 
-`Freeze` of the full table takes 32 ns per route for a `bart.Table`, 15 ns for a
+`Freeze` of the full table takes 40 ns per route for a `bart.Table`, 14 ns for a
 `bart.Lite`.
 
 ### in short
 
 With the caveat of one machine:
 
-- **`bart.Frozen` vs. `cidr.Table`, both immutable:** `Lookup` for IPv4 3 to 6 times
-  faster, for IPv6 2 to 3.7 times, the gap is smallest in chase; 14.5 instead of 18.7
+- **`bart.Frozen` vs. `cidr.Table`, both immutable:** `Lookup` for IPv4 4 to 11 times
+  faster, for IPv6 2.6 to 4.9 times, the gap is smallest in chase; 12.7 instead of 18.7
   bytes per route on Tier1, built in less than a third of the time. `cidr.Table` is a
   binary search over sorted ranges, 20 dependent steps on the full table.
-- **`bart.LiteFrozen` vs. `netipz`, both immutable:** on the full table `netipz` is the
-  fastest of all. A match takes 14 to 16% less time for IPv4, about half a nanosecond, and
-  20 to 23% less for IPv6, an IPv4 miss 16 to 18% less; only an IPv6 miss takes 20 to 23%
-  longer. Both need 3.5 bytes per route on Tier1; for small tables `netipz` needs much
-  less, and it is built in half the time. The bitmaps of `netipz` need a table with few
-  prefixes longer than /24 and /48. With 10k internal routes, `bart.LiteFrozen` is 3 times
-  faster for an IPv4 match, twice for an IPv4 miss and 1.3 to 1.4 times for IPv6; only
-  lookups in the internal IPv6 routes themselves are faster with `netipz`.
+- **`bart.LiteFrozen` vs. `netipz`, both immutable:** `netipz` is the fastest of all. On the
+  full table a match takes 14 to 17% less time for IPv4, 0.6 to 0.7 ns, and 20 to 23% less
+  for IPv6, an IPv4 miss 17 to 20% less; only an IPv6 miss takes 21 to 23% longer, half a
+  nanosecond. Both need 3.5 bytes per route on Tier1; for small tables `netipz` needs much
+  less, and it is built in half the time. With 1k and 10k internal routes it stays like
+  that. In the internal routes themselves `netipz` is faster too, except for IPv4 with 1k of
+  them. The bitmaps of `netipz` need a table with few prefixes longer than /24 and /48,
+  `bart.LiteFrozen` does not depend on it.
 - **`bart.LiteFrozen` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 11 to 15 times
   faster, about 4 ns in every mode, for IPv6 2.6 to 3.9 times, built in less than half the
   time. Both need 3.5 bytes per route on Tier1; for small tables `cidr.Set` needs much less.
 - **`netipz` vs. `cidr.Set`, both immutable:** `Contains` for IPv4 13 to 18 times faster,
   for IPv6 3.4 to 5 times; built in a fifth of the time.
-- **`bart.Table` vs. the others:** `Lookup` for IPv4 4 to 9 times faster than `netipds` and
+- **`bart.Table` vs. the others:** `Lookup` for IPv4 4 to 10 times faster than `netipds` and
   11 to 26 times faster than `critbitgo` and `kentik/patricia`; for IPv6 2 to 3.4 times
   faster than `netipds`.
-- **`bart.Frozen` vs. `bart.Table`:** `Lookup` about 30% faster warm, 35 to 53% out of the
-  caches: zipf, cold and chase.
-- **cold vs. chase:** `bart` overlaps its few cache misses, chase takes 1.6 to 2.6 times as
+- **`bart.Frozen` vs. `bart.Table`:** `Lookup` for IPv4 2.7 to 3.5 times faster, for IPv6
+  1.8 to 2.3 times, most in cold.
+- **cold vs. chase:** `bart` overlaps its few cache misses, chase takes 1.7 to 3 times as
   long as cold; for `netipds`, `critbitgo` and `kentik/patricia`, long chains of dependent
   loads, the two are nearly the same.
 - **parallel:** the lookups of all implementations scale with the 4 CPUs.
 
 ## how it is measured
 
-Measured on 2026-12-27, everything in one run of `make -B`, AMD EPYC 9275F with 4 vCPUs (L2
-2 MiB per core, L3 64 MiB), go1.26.0, `GOAMD64=v4`. Versions: `bart` v0.32.1, `netipz`
-v0.3.0, `netstar-labs/cidr` v0.1.9, `netipds` v0.1.11, `critbitgo` v1.4.0,
-`kentik/patricia` v1.2.2. Medians of 10 runs for the lookups, of 6 for the rest; `make`
-gives the confidence intervals.
+Measured on 2026-12-28, everything in one run of `make -B`, only `netipz` in a second one,
+its v0.4.0 came out in between; AMD EPYC 9275F with 4 vCPUs (L2 2 MiB per core, L3 64 MiB),
+go1.26.0, `GOAMD64=v4`. Versions: `bart` v0.32.2, `netipz` v0.4.0, `netstar-labs/cidr`
+v0.1.9, `netipds` v0.1.11, `critbitgo` v1.4.0, `kentik/patricia` v1.2.2. Medians of 10 runs
+for the lookups, of 6 for the rest; `make` gives the confidence intervals.
 
 ### test data
 
