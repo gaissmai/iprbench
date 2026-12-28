@@ -8,9 +8,12 @@ the fastest one for each purpose:
 | longest prefix match, with value | `bart.Table` | `bart.Frozen` |
 | only whether an address is contained | `bart.Lite` | `netipz` |
 
-An immutable table is built again for every change. `bart.Table` has `Contains` too, as fast
-as `bart.Lite`, which needs less memory. The numbers are in the [results](#results); for
-small tables look at the [memory](#memory) too.
+An immutable table never changes, a new one takes its place: after a batch of updates, not
+after each one. With `bart` the updates go into a `bart.Table` or `bart.Lite`, one by one or
+together in a `Txn`, then `Freeze` makes the immutable copy, 20 to 50 ms for the full table.
+
+`bart.Table` has `Contains` too, as fast as `bart.Lite`, which needs less memory. The numbers
+are in the [results](#results); for small tables look at the [memory](#memory) too.
 
 The implementations:
 
