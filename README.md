@@ -109,6 +109,10 @@ took 3.7 times as long for IPv4 then and 1.8 times for IPv6.
 | `netipds` | 50.0 | 76.0 | 50.4 | 83.6 |
 | `critbitgo` | 98.9 | 163.1 | 106.3 | 146.8 |
 
+`bart.LiteFrozen` gains little over `bart.Frozen` here, for IPv4 the difference is noise:
+most of these addresses end at a single route longer than /24, and there both take the same
+steps.
+
 ### memory
 
 Bytes per route, 1M routes, and the Tier1Like sets of 10k and 100k routes:
